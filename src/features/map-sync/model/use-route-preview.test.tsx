@@ -95,6 +95,23 @@ describe("useRoutePreview", () => {
     expect(adapter.getRoute).toHaveBeenCalledTimes(1);
   });
 
+  it("keeps cached routes separate for each directions adapter", async () => {
+    const firstAdapter: DirectionsAdapter = { getRoute: vi.fn(async () => route) };
+    const secondAdapter: DirectionsAdapter = {
+      getRoute: vi.fn(async () => ({ ...route, distanceMeters: 99_000 })),
+    };
+    const { unmount } = render(<RoutePreviewProbe adapter={firstAdapter} items={routeItems} />);
+
+    await waitFor(() => expect(screen.getByTestId("route-distance")).toHaveTextContent("15000"));
+    unmount();
+
+    render(<RoutePreviewProbe adapter={secondAdapter} items={routeItems} />);
+
+    await waitFor(() => expect(screen.getByTestId("route-distance")).toHaveTextContent("99000"));
+    expect(firstAdapter.getRoute).toHaveBeenCalledTimes(1);
+    expect(secondAdapter.getRoute).toHaveBeenCalledTimes(1);
+  });
+
   it("exposes a provider error and retries without blocking route state recovery", async () => {
     const user = userEvent.setup();
     const adapter: DirectionsAdapter = {

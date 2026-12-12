@@ -14,6 +14,18 @@ type TripHistoryControlsProps = {
   canEditItinerary: boolean;
 };
 
+/** A history backend. Liveblocks supplies the shared one; the public demo supplies a local stack. */
+export type HistorySource = {
+  canRedo: boolean;
+  canUndo: boolean;
+  redo: () => void;
+  undo: () => void;
+};
+
+type HistoryControlsProps = TripHistoryControlsProps & {
+  history: HistorySource;
+};
+
 function isTextEditingElement(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) {
     return false;
@@ -25,11 +37,17 @@ function isTextEditingElement(target: EventTarget | null) {
   );
 }
 
-function useTripHistoryActions({ canEditItinerary }: TripHistoryControlsProps) {
-  const canRedo = useCanRedo();
-  const canUndo = useCanUndo();
-  const redo = useRedo();
-  const undo = useUndo();
+function useLiveblocksHistory(): HistorySource {
+  return {
+    canRedo: useCanRedo(),
+    canUndo: useCanUndo(),
+    redo: useRedo(),
+    undo: useUndo(),
+  };
+}
+
+function useHistoryActions({ canEditItinerary, history }: HistoryControlsProps) {
+  const { canRedo, canUndo, redo, undo } = history;
   const [historyMessage, setHistoryMessage] = useState("");
   const undoDisabled = !canEditItinerary || !canUndo;
   const redoDisabled = !canEditItinerary || !canRedo;
@@ -106,7 +124,20 @@ function useTripHistoryActions({ canEditItinerary }: TripHistoryControlsProps) {
 }
 
 export function TripHistoryShortcuts({ canEditItinerary }: TripHistoryControlsProps) {
-  const { historyMessage } = useTripHistoryActions({ canEditItinerary });
+  const history = useLiveblocksHistory();
+
+  return <HistoryShortcuts canEditItinerary={canEditItinerary} history={history} />;
+}
+
+export function TripHistoryControls({ canEditItinerary }: TripHistoryControlsProps) {
+  const history = useLiveblocksHistory();
+
+  return <HistoryControls canEditItinerary={canEditItinerary} history={history} />;
+}
+
+/** Keyboard-only history. Render either this or `HistoryControls`, never both, to avoid double undo. */
+export function HistoryShortcuts({ canEditItinerary, history }: HistoryControlsProps) {
+  const { historyMessage } = useHistoryActions({ canEditItinerary, history });
 
   return (
     <span className="sr-only" role="status" aria-live="polite">
@@ -115,7 +146,7 @@ export function TripHistoryShortcuts({ canEditItinerary }: TripHistoryControlsPr
   );
 }
 
-export function TripHistoryControls({ canEditItinerary }: TripHistoryControlsProps) {
+export function HistoryControls({ canEditItinerary, history }: HistoryControlsProps) {
   const {
     handleRedo,
     handleUndo,
@@ -124,7 +155,7 @@ export function TripHistoryControls({ canEditItinerary }: TripHistoryControlsPro
     redoTitle,
     undoDisabled,
     undoTitle,
-  } = useTripHistoryActions({ canEditItinerary });
+  } = useHistoryActions({ canEditItinerary, history });
 
   return (
     <div className="history-controls" role="group" aria-label="일정 변경 이력">

@@ -34,10 +34,26 @@ type UseRoutePreviewOptions = {
   travelMode?: DirectionsTravelMode;
 };
 
-const cacheLimit = 30;
-const directionsCache = new Map<string, DirectionsRoute | null>();
+type DirectionsCache = Map<string, DirectionsRoute | null>;
 
-function cacheRoute(key: string, route: DirectionsRoute | null) {
+const cacheLimit = 30;
+// Routes are cached per adapter so a deterministic demo route can never be served to the
+// provider-backed editor (or vice versa) for the same coordinates within one browser session.
+let directionsCaches = new WeakMap<DirectionsAdapter, DirectionsCache>();
+
+function getDirectionsCache(adapter: DirectionsAdapter): DirectionsCache {
+  const existingCache = directionsCaches.get(adapter);
+
+  if (existingCache) {
+    return existingCache;
+  }
+
+  const cache: DirectionsCache = new Map();
+  directionsCaches.set(adapter, cache);
+  return cache;
+}
+
+function cacheRoute(directionsCache: DirectionsCache, key: string, route: DirectionsRoute | null) {
   directionsCache.delete(key);
   directionsCache.set(key, route);
 
@@ -61,6 +77,7 @@ export function useRoutePreview(
   const [storedRouteState, setStoredRouteState] = useState<StoredRouteState | null>(null);
   const [errorState, setErrorState] = useState<{ key: string; message: string } | null>(null);
   const [retryVersion, setRetryVersion] = useState(0);
+  const directionsCache = getDirectionsCache(adapter);
   const inputSignature = getDirectionsInputSignature(items.map((item) => item.place));
   const queryResult = useMemo(
     () => buildDirectionsQueryFromInputSignature(inputSignature, travelMode),
@@ -85,7 +102,7 @@ export function useRoutePreview(
           return;
         }
 
-        cacheRoute(queryKey, route);
+        cacheRoute(directionsCache, queryKey, route);
         setStoredRouteState({ key: queryKey, route });
         setErrorState(null);
       })
@@ -105,7 +122,7 @@ export function useRoutePreview(
       });
 
     return () => controller.abort();
-  }, [adapter, query, queryKey, retryVersion]);
+  }, [adapter, directionsCache, query, queryKey, retryVersion]);
 
   const preview: RoutePreview = getRoutePreview(
     queryResult,
@@ -167,5 +184,5 @@ function getRoutePreview(
 }
 
 export function clearRoutePreviewCache() {
-  directionsCache.clear();
+  directionsCaches = new WeakMap();
 }

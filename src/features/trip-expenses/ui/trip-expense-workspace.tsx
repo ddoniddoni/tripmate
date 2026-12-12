@@ -18,6 +18,8 @@ import {
   type TripExpense,
   type TripExpenseCategory,
   type TripExpenseChanges,
+  type TripExpenseDocument,
+  type TripExpenseMutationResult,
 } from "@/entities/expense/model/trip-expense";
 import {
   createEmptyTripExpenseSettlementState,
@@ -35,6 +37,7 @@ import {
   toggleTripExpenseSettlementTransferCompletionInStorage,
   type TripExpenseMutation,
   type TripExpenseSettlementCompletionInput,
+  type TripExpenseSettlementCompletionMutationResult,
 } from "@/features/collaboration/model/liveblocks-trip-expenses";
 import { z } from "@/shared/lib/zod";
 import { NativeSelect } from "@/shared/ui/native-select";
@@ -757,6 +760,16 @@ type TripExpenseWorkspaceProps = {
   members: readonly TripExpenseMember[];
 };
 
+type TripExpenseWorkspaceControllerProps = TripExpenseWorkspaceProps & {
+  commitMutation: (mutation: TripExpenseMutation) => TripExpenseMutationResult;
+  expenses: TripExpenseDocument | null;
+  initialStatusMessage: string;
+  settlementState: TripExpenseSettlementState;
+  toggleTransferCompletion: (
+    input: TripExpenseSettlementCompletionInput,
+  ) => TripExpenseSettlementCompletionMutationResult;
+};
+
 export function TripExpenseWorkspace({
   canEditExpenses,
   currentUserId,
@@ -774,13 +787,38 @@ export function TripExpenseWorkspace({
       toggleTripExpenseSettlementTransferCompletionInStorage(storage, input),
     [],
   );
-  const [statusMessage, setStatusMessage] = useState("공유 경비를 불러왔습니다.");
-  const expenses = getLiveblocksTripExpenseSnapshot({ expenseItems });
-  const settlementState =
-    getLiveblocksTripExpenseSettlementState({
-      expenseSettlementCompletions,
-      expenseSettlementRevision,
-    }) ?? createEmptyTripExpenseSettlementState();
+
+  return (
+    <TripExpenseWorkspaceController
+      canEditExpenses={canEditExpenses}
+      commitMutation={commitMutation}
+      currentUserId={currentUserId}
+      expenses={getLiveblocksTripExpenseSnapshot({ expenseItems })}
+      initialStatusMessage="공유 경비를 불러왔습니다."
+      members={members}
+      settlementState={
+        getLiveblocksTripExpenseSettlementState({
+          expenseSettlementCompletions,
+          expenseSettlementRevision,
+        }) ?? createEmptyTripExpenseSettlementState()
+      }
+      toggleTransferCompletion={toggleTransferCompletion}
+    />
+  );
+}
+
+/** Expense behavior independent of where the document is stored (Liveblocks or local demo). */
+export function TripExpenseWorkspaceController({
+  canEditExpenses,
+  commitMutation,
+  currentUserId,
+  expenses,
+  initialStatusMessage,
+  members,
+  settlementState,
+  toggleTransferCompletion,
+}: TripExpenseWorkspaceControllerProps) {
+  const [statusMessage, setStatusMessage] = useState(initialStatusMessage);
 
   function ensureCanEditExpenses() {
     if (canEditExpenses) {

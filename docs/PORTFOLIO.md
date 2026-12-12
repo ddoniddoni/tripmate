@@ -7,7 +7,8 @@
 일정·지도·준비물·공동 경비를 한 화면에서 관리하는<br />
 **실시간 협업 여행 플래너**
 
-[![Live Demo](https://img.shields.io/badge/Live-Demo-FF5878?style=for-the-badge&logo=vercel&logoColor=white)](https://tripmate-xi-six.vercel.app)
+[![Try Demo](https://img.shields.io/badge/Try-Demo_(No_Login)-FF5878?style=for-the-badge&logo=vercel&logoColor=white)](https://tripmate-xi-six.vercel.app/demo)
+[![Live Service](https://img.shields.io/badge/Live-Service-222222?style=for-the-badge&logo=vercel&logoColor=white)](https://tripmate-xi-six.vercel.app)
 [![Repository](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github)](https://github.com/ddoniddoni/tripmate)
 [![Next.js](https://img.shields.io/badge/Next.js-16-111111?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
@@ -41,7 +42,7 @@ TripMate는 단체 채팅방에 흩어지는 장소 링크, 일정 의견, 준�
 | 배포 | Vercel Production |
 | 데이터 | Supabase PostgreSQL + Liveblocks Storage |
 | 주요 외부 연동 | Google Maps Platform, Liveblocks, OpenAI Responses API |
-| 자동화 검증 | Vitest 111개 파일·423개 테스트, Playwright 3개 파일·5개 시나리오 |
+| 자동화 검증 | Vitest 116개 파일·446개 테스트, Playwright 5개 파일·10개 시나리오 |
 
 ## 해결하려 한 문제
 
@@ -126,7 +127,7 @@ Drag 중에는 공유 문서를 계속 쓰지 않습니다. Drop 시점에만 �
 | 테마 | 라이트·다크 테마에 맞춘 지도 스타일 | 지원 |
 | 비용 보호 | 장소 검색·상세·지도·경로를 서버에서 일/월 단위로 예약하고 한도 초과 시 차단 | 지원 |
 
-브라우저 지도 키와 서버용 Places/Routes 키를 분리했습니다. 서버 Route Handler가 로그인과 입력을 검증한 뒤에만 외부 API를 호출하며, 사용량 저장소를 확인할 수 없을 때는 요청을 허용하지 않는 fail-closed 방식을 적용했습니다.
+브라우저 지도 키와 서버용 Places/Routes 키를 분리했습니다. Places·Routes는 서버 Route Handler가 로그인과 입력을 검증한 뒤에만 호출합니다. 지도 표시는 공개 키라 인가 경계가 아닌 사용량 계량 지점으로 보고, 체험 모드 방문자도 같은 전역 한도 안에서만 지도를 불러오게 했습니다. 또한 사용량 저장소를 확인할 수 없을 때는 요청을 허용하지 않는 fail-closed 방식을 적용했습니다.
 
 ### 6. 실시간 협업
 
@@ -167,6 +168,14 @@ Liveblocks 방 접속은 클라이언트가 비밀 키를 받는 방식이 아�
 - 응답을 Zod로 다시 검증하고 여행 날짜와 일치하는 결과만 반영
 - 기존 사용자가 작성한 날짜 메모는 보존하고 비어 있는 날짜 중심으로 적용
 - API 키가 없는 개발 환경에서는 외부 호출 없는 deterministic mock 제공
+
+### 10. 로그인 없는 체험 모드
+
+- `/demo`에서 회원가입 없이 샘플 여행판을 열고 일정·준비물·경비를 직접 편집
+- 실제 편집 화면과 도메인 mutation을 그대로 재사용하고, 저장소와 Provider adapter만 교체
+- Liveblocks 대신 메모리 문서와 로컬 히스토리 스택으로 Undo / Redo 제공
+- 장소 검색·경로·AI 초안은 deterministic mock으로 동작해 유료 API를 호출하지 않음
+- 지도 표시만 실제 Google 지도를 쓰며, 로그인 사용자와 같은 전역 일/월 한도로 계량
 
 ## 핵심 기술적 의사결정
 
@@ -215,6 +224,8 @@ flowchart LR
 ### 외부 Provider를 Adapter 뒤로 격리
 
 Google Places와 Routes 응답 형식을 UI에 직접 노출하지 않고 프로젝트 소유 타입으로 정규화했습니다. UI는 adapter interface만 사용하므로 테스트에서는 유료 API 대신 deterministic mock을 주입할 수 있습니다.
+
+같은 경계 덕분에 체험 모드도 별도 화면을 만들지 않고 구현했습니다. 장소 검색·상세 adapter는 React Context로, 경로와 AI 초안은 props로 주입하며, 기본값은 인증된 서버 adapter입니다. 경로 캐시는 adapter별로 분리해 데모의 mock 경로가 실제 편집기에 섞이지 않게 했습니다.
 
 ## 아키텍처
 
@@ -312,7 +323,7 @@ src/
 
 테스트는 유료 외부 API를 직접 호출하지 않고 adapter와 mock으로 네트워크 경계를 고정합니다. 실제 Supabase를 사용하는 인증 E2E는 전용 계정과 opt-in 환경 변수에서만 실행됩니다.
 
-현재 저장소 기준 Vitest **111개 파일의 423개 테스트가 통과**하며, Playwright에는 **3개 파일의 5개 브라우저 시나리오**가 정의되어 있습니다. 실제 계정 데이터를 변경하는 인증 E2E는 기본 테스트에서 분리했습니다.
+현재 저장소 기준 Vitest **116개 파일의 446개 테스트가 통과**하며, Playwright에는 **5개 파일의 10개 브라우저 시나리오**가 정의되어 있습니다. 체험 모드 E2E는 장소 검색·경로·AI·협업 API 요청이 0건인지 네트워크를 가로채 확인합니다. 실제 계정 데이터를 변경하는 인증 E2E는 기본 테스트에서 분리했습니다.
 
 ```bash
 npm run lint
@@ -363,10 +374,12 @@ Vercel 재배포 전후 탭이 섞이면 이전 HTML이 새로운 배포에 존�
 - 지도 마커와 일정 선택의 양방향 동기화에서 feedback loop를 어떻게 피했는가?
 - 외부 API 비용 제한을 UI가 아닌 서버 경계에서 처리한 이유는 무엇인가?
 - 실시간 Presence를 영속 데이터와 분리한 이유는 무엇인가?
+- 체험 모드에서 화면을 복제하지 않고 저장소와 Provider만 교체할 수 있었던 구조는 무엇인가?
 
 ## 더 보기
 
-- [Live Demo](https://tripmate-xi-six.vercel.app)
+- [로그인 없이 체험하기](https://tripmate-xi-six.vercel.app/demo)
+- [Live Service](https://tripmate-xi-six.vercel.app)
 - [제품 README](../README.md)
 - [Engineering Guide](./TRIPMATE_ENGINEERING_GUIDE.md)
 - [Deployment Checklist](./DEPLOYMENT_CHECKLIST.md)

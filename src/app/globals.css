@@ -14777,3 +14777,136 @@ html[data-theme="dark"] .editor-header .history-controls button:hover:not(:disab
   background: var(--primary-active);
   border-color: var(--primary-active);
 }
+
+/* Public demo ------------------------------------------------------------------------------ */
+
+.sync-pill.demo-mode-pill {
+  color: var(--primary-active);
+  background: var(--green-soft);
+  border-color: color-mix(in srgb, var(--primary) 28%, transparent);
+}
+
+.sync-pill.demo-mode-pill i {
+  background: var(--primary);
+}
+
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 12px clamp(22px, 4vw, 64px);
+  color: var(--body);
+  background: var(--green-soft);
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+.demo-banner-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.demo-banner-copy strong {
+  color: var(--primary-active);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.demo-banner-copy p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.demo-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-banner .history-controls button {
+  min-height: 32px;
+  padding: 5px 9px;
+  font-size: 11px;
+}
+
+.demo-reset-button,
+.demo-start-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.demo-reset-button {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.demo-reset-button:hover {
+  border-color: var(--line-strong);
+}
+
+.demo-start-link {
+  color: var(--on-primary);
+  background: var(--primary);
+  border: 1px solid var(--primary);
+}
+
+.demo-start-link:hover {
+  background: var(--primary-active);
+  border-color: var(--primary-active);
+}
+
+.demo-reset-button:focus-visible,
+.demo-start-link:focus-visible,
+.login-demo-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 620px) {
+  .demo-banner {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .demo-banner-actions {
+    justify-content: space-between;
+  }
+
+  .demo-banner-actions .history-control-shortcut {
+    display: none;
+  }
+}
+
+.login-demo-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 10px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.login-demo-link {
+  color: var(--primary-active);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -621,7 +621,10 @@ describe("ItineraryEditorWorkspace", () => {
   it("recalculates the displayed route after a committed itinerary reorder", async () => {
     const user = renderWorkspace();
 
-    await screen.findByText(/자동차 이동 ·/);
+    const routeSummary = await screen.findByText(/자동차 이동 ·/);
+    // Regression: the duration formatter already includes "약", so it must not repeat.
+    expect(routeSummary.textContent).not.toContain("약 약");
+    expect(routeSummary.textContent).toMatch(/· 약 \d/);
     const initialRoutePoints = screen.getByTestId("map-route-signature").textContent;
 
     expect(initialRoutePoints).toBeTruthy();

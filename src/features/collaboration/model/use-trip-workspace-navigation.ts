@@ -11,6 +11,7 @@ import {
 
 type UseTripWorkspaceNavigationOptions = {
   dayIds: readonly string[];
+  defaultView?: TripWorkspaceView;
   initialNavigation: TripWorkspaceNavigation;
   pathname: string;
 };
@@ -24,6 +25,7 @@ function areNavigationsEqual(
 
 export function useTripWorkspaceNavigation({
   dayIds,
+  defaultView = "overview",
   initialNavigation,
   pathname,
 }: UseTripWorkspaceNavigationOptions) {
@@ -39,6 +41,7 @@ export function useTripWorkspaceNavigation({
 
       const nextPath = getTripWorkspacePath({
         dayIds,
+        defaultView,
         navigation: nextNavigation,
         pathname,
         search: window.location.search,
@@ -47,7 +50,7 @@ export function useTripWorkspaceNavigation({
       window.history.pushState(null, "", nextPath);
       setNavigation(nextNavigation);
     },
-    [dayIds, navigation, pathname],
+    [dayIds, defaultView, navigation, pathname],
   );
 
   const restoreNavigationFromLocation = useEffectEvent(() => {
@@ -55,6 +58,7 @@ export function useTripWorkspaceNavigation({
       getTripWorkspaceNavigation(
         Object.fromEntries(new URLSearchParams(window.location.search)),
         dayIds,
+        defaultView,
       ),
     );
   });

@@ -15,8 +15,10 @@ import {
   setPreparationChecklistItemPriority,
   updatePreparationChecklistItem,
   type PreparationChecklistCategory,
+  type PreparationChecklistDocument,
   type PreparationChecklistItemChanges,
   type PreparationChecklistItem,
+  type PreparationChecklistMutationResult,
 } from "@/entities/preparation-checklist/model/preparation-checklist";
 import { getTripMemberLabels } from "@/entities/trip/lib/get-trip-member-labels";
 import type { TripMember } from "@/entities/trip/model/trip-membership";
@@ -661,6 +663,12 @@ type TripPreparationChecklistProps = {
   members: readonly PreparationChecklistMember[];
 };
 
+type TripPreparationChecklistControllerProps = TripPreparationChecklistProps & {
+  checklist: PreparationChecklistDocument | null;
+  commitMutation: (mutation: PreparationChecklistMutation) => PreparationChecklistMutationResult;
+  initialStatusMessage: string;
+};
+
 export function TripPreparationChecklist({
   canEditChecklist,
   currentUserId,
@@ -671,8 +679,29 @@ export function TripPreparationChecklist({
     ({ storage }, mutation) => applyPreparationChecklistMutationToStorage(storage, mutation),
     [],
   );
-  const [statusMessage, setStatusMessage] = useState("공유 준비 목록을 불러왔습니다.");
-  const checklist = getLiveblocksPreparationChecklistSnapshot({ checklistItems });
+
+  return (
+    <TripPreparationChecklistController
+      canEditChecklist={canEditChecklist}
+      checklist={getLiveblocksPreparationChecklistSnapshot({ checklistItems })}
+      commitMutation={commitMutation}
+      currentUserId={currentUserId}
+      initialStatusMessage="공유 준비 목록을 불러왔습니다."
+      members={members}
+    />
+  );
+}
+
+/** Checklist behavior independent of where the document is stored (Liveblocks or local demo). */
+export function TripPreparationChecklistController({
+  canEditChecklist,
+  checklist,
+  commitMutation,
+  currentUserId,
+  initialStatusMessage,
+  members,
+}: TripPreparationChecklistControllerProps) {
+  const [statusMessage, setStatusMessage] = useState(initialStatusMessage);
   const items = checklist ? Object.values(checklist.items) : [];
   const memberLabels = getTripMemberLabels(members, currentUserId);
 

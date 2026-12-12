@@ -37,6 +37,7 @@ import { ItinerarySearchDialog } from "@/features/itinerary-editor/ui/itinerary-
 import { ItineraryItemDialog } from "@/features/itinerary-editor/ui/itinerary-item-dialog";
 import { MoveItineraryItemDialog } from "@/features/itinerary-editor/ui/move-itinerary-item-dialog";
 import { PlaceSuggestionDialog } from "@/features/itinerary-editor/ui/place-suggestion-dialog";
+import type { DirectionsAdapter } from "@/features/map-sync/model/directions-adapter";
 import { useRoutePreview } from "@/features/map-sync/model/use-route-preview";
 import { GoogleItineraryMap } from "@/features/map-sync/ui/google-itinerary-map";
 import { formatCalendarDate } from "@/shared/lib/calendar-date";
@@ -59,6 +60,8 @@ export type ItinerarySelectionCollaborator = {
 
 type ItineraryEditorWorkspaceViewProps = {
   canEditItinerary: boolean;
+  /** Defaults to the server-backed route adapter. The public demo passes a deterministic mock. */
+  directionsAdapter?: DirectionsAdapter;
   editor: ItineraryEditorController;
   memberLabels?: ReadonlyMap<string, string>;
   selectedItemCollaborators?: readonly ItinerarySelectionCollaborator[];
@@ -821,7 +824,7 @@ function getRoutePreviewMessage(routePreview: ReturnType<typeof useRoutePreview>
       return routePreview.errorMessage ?? "경로를 불러오지 못했습니다.";
     case "ready":
       return routePreview.route
-        ? `자동차 이동 · ${formatRouteDistance(routePreview.route.distanceMeters)} · 약 ${formatRouteDuration(routePreview.route.durationSeconds)}`
+        ? `자동차 이동 · ${formatRouteDistance(routePreview.route.distanceMeters)} · ${formatRouteDuration(routePreview.route.durationSeconds)}`
         : "경로를 불러오지 못했습니다.";
   }
 }
@@ -887,11 +890,12 @@ export function ItineraryEditorWorkspace({
 
 export function ItineraryEditorWorkspaceView({
   canEditItinerary,
+  directionsAdapter,
   editor,
   memberLabels = noMemberLabels,
   selectedItemCollaborators = noItinerarySelectionCollaborators,
 }: ItineraryEditorWorkspaceViewProps) {
-  const routePreview = useRoutePreview(editor.itineraryItems);
+  const routePreview = useRoutePreview(editor.itineraryItems, { adapter: directionsAdapter });
 
   return (
     <>
