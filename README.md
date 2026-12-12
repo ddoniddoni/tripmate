@@ -14,6 +14,8 @@
 
 **[로그인 없이 체험하기](https://tripmate-xi-six.vercel.app/demo)** · [서비스 열기](https://tripmate-xi-six.vercel.app) · [개발 포트폴리오](docs/PORTFOLIO.md) · [기능 살펴보기](#핵심-경험)
 
+<img src="src/app/opengraph-image.png" alt="TripMate 첫 화면. 제주 여행 일정표에서 가상 멤버 민지가 비자림 메모를 고치는 장면" width="820" />
+
 </div>
 
 ---
@@ -57,6 +59,7 @@ TripMate는 **장소를 찾고, 일정으로 옮기고, 함께 조정하는 과�
 ## 로그인 없이 체험하기
 
 [`/demo`](https://tripmate-xi-six.vercel.app/demo)에서 회원가입 없이 샘플 제주 여행판을 바로 열 수 있습니다.
+첫 화면(`/`)은 로그인하지 않은 방문자에게 실제 체험 화면으로 만든 서비스 소개를 보여 주고, 로그인한 사용자는 바로 내 여행 목록으로 이동합니다.
 
 - 일정 추가·수정·삭제, 드래그 앤 드롭, 되돌리기 / 다시 실행
 - 가상 멤버 "민지"가 접속해 카드를 확인하고 메모·의견을 남기는 실시간 협업 장면(일시정지 가능)
