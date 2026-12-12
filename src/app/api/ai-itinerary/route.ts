@@ -10,6 +10,11 @@ import {
   OpenAiItineraryPlanError,
 } from "@/features/ai-itinerary/api/openai-itinerary-plan";
 import {
+  AiItineraryUsageLimitError,
+  getAiItineraryUsageLimitMessage,
+  reserveAiItineraryUsage,
+} from "@/features/ai-itinerary/api/supabase-ai-itinerary-usage";
+import {
   aiItineraryPlanRequestSchema,
   getAiItineraryTripDates,
 } from "@/features/ai-itinerary/model/ai-itinerary-plan";
@@ -52,11 +57,33 @@ export async function POST(request: NextRequest) {
       throw new OpenAiItineraryPlanError("trip-too-long");
     }
 
-    const useMockPlan = process.env.NODE_ENV === "development" && !isOpenAiItineraryPlanConfigured();
-    const plan = useMockPlan ? createMockAiItineraryPlan(trip) : await generateOpenAiItineraryPlan(trip);
+    const isProviderConfigured = isOpenAiItineraryPlanConfigured();
 
-    return NextResponse.json({ plan, source: useMockPlan ? "mock" : "ai" });
+    if (process.env.NODE_ENV === "development" && !isProviderConfigured) {
+      return NextResponse.json({ plan: createMockAiItineraryPlan(trip), source: "mock" });
+    }
+
+    // Only a configured provider can cost money, so only then is a request reserved. The
+    // reservation happens before the call and is not refunded when the provider fails.
+    if (isProviderConfigured) {
+      const reservation = await reserveAiItineraryUsage(user.id);
+
+      if (!reservation.allowed) {
+        return NextResponse.json(
+          { message: getAiItineraryUsageLimitMessage(reservation) },
+          { status: 429 },
+        );
+      }
+    }
+
+    const plan = await generateOpenAiItineraryPlan(trip);
+
+    return NextResponse.json({ plan, source: "ai" });
   } catch (error) {
+    if (error instanceof AiItineraryUsageLimitError) {
+      return NextResponse.json({ message: error.message }, { status: 503 });
+    }
+
     if (error instanceof OpenAiItineraryPlanError) {
       return NextResponse.json({ message: error.message }, { status: 503 });
     }

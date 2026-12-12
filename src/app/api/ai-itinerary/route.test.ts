@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   getSupabaseTrip: vi.fn(),
   isOpenAiItineraryPlanConfigured: vi.fn(),
   listSupabaseTripMembers: vi.fn(),
+  reserveAiItineraryUsage: vi.fn(),
 }));
 
 vi.mock("@/features/auth/model/get-authenticated-user", () => ({
@@ -36,7 +37,16 @@ vi.mock("@/features/ai-itinerary/api/openai-itinerary-plan", () => ({
   isOpenAiItineraryPlanConfigured: mocks.isOpenAiItineraryPlanConfigured,
 }));
 
+vi.mock("@/features/ai-itinerary/api/supabase-ai-itinerary-usage", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/features/ai-itinerary/api/supabase-ai-itinerary-usage")
+  >()),
+  reserveAiItineraryUsage: mocks.reserveAiItineraryUsage,
+}));
+
 import { NextRequest } from "next/server";
+
+import { AiItineraryUsageLimitError } from "@/features/ai-itinerary/api/supabase-ai-itinerary-usage";
 
 import { POST } from "@/app/api/ai-itinerary/route";
 
@@ -96,6 +106,7 @@ describe("POST /api/ai-itinerary", () => {
       { displayName: "여행자", role: "owner", userId: "user-1" },
     ]);
     mocks.generateOpenAiItineraryPlan.mockResolvedValue(plan);
+    mocks.reserveAiItineraryUsage.mockResolvedValue({ allowed: true });
   });
 
   it("rejects malformed requests before reading the user session", async () => {
@@ -127,6 +138,7 @@ describe("POST /api/ai-itinerary", () => {
       message: "보기 전용 권한에서는 AI 동선 초안을 만들 수 없습니다.",
     });
     expect(mocks.generateOpenAiItineraryPlan).not.toHaveBeenCalled();
+    expect(mocks.reserveAiItineraryUsage).not.toHaveBeenCalled();
   });
 
   it("creates a route draft from the authoritative trip data for an editor", async () => {
@@ -182,5 +194,86 @@ describe("POST /api/ai-itinerary", () => {
     });
     expect(mocks.createMockAiItineraryPlan).not.toHaveBeenCalled();
     expect(mocks.generateOpenAiItineraryPlan).not.toHaveBeenCalled();
+    expect(mocks.reserveAiItineraryUsage).not.toHaveBeenCalled();
+  });
+
+  describe("usage limits", () => {
+    it("reserves a request for the signed-in user before calling OpenAI", async () => {
+      const response = await POST(createRequest({ tripId }));
+
+      expect(response.status).toBe(200);
+      expect(mocks.reserveAiItineraryUsage).toHaveBeenCalledWith("user-1");
+      expect(mocks.reserveAiItineraryUsage.mock.invocationCallOrder[0]).toBeLessThan(
+        mocks.generateOpenAiItineraryPlan.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("stops a traveler at their daily limit without calling OpenAI", async () => {
+      mocks.reserveAiItineraryUsage.mockResolvedValue({
+        allowed: false,
+        reason: "user_daily",
+        userDailyLimit: 5,
+      });
+
+      const response = await POST(createRequest({ tripId }));
+
+      expect(response.status).toBe(429);
+      expect(await response.json()).toEqual({
+        message: "AI 동선 초안은 하루 5번까지 만들 수 있어요. 내일 다시 시도해 주세요.",
+      });
+      expect(mocks.generateOpenAiItineraryPlan).not.toHaveBeenCalled();
+    });
+
+    it("stops everyone once the shared monthly budget is spent", async () => {
+      mocks.reserveAiItineraryUsage.mockResolvedValue({
+        allowed: false,
+        reason: "global_monthly",
+        userDailyLimit: 5,
+      });
+
+      const response = await POST(createRequest({ tripId }));
+
+      expect(response.status).toBe(429);
+      expect(await response.json()).toEqual({
+        message: "이번 달 AI 동선 초안 한도에 도달했어요. 다음 달에 다시 시도해 주세요.",
+      });
+      expect(mocks.generateOpenAiItineraryPlan).not.toHaveBeenCalled();
+    });
+
+    it("fails closed when usage cannot be checked", async () => {
+      mocks.reserveAiItineraryUsage.mockRejectedValue(
+        new AiItineraryUsageLimitError(
+          "storage",
+          "AI 동선 추천 사용량을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        ),
+      );
+
+      const response = await POST(createRequest({ tripId }));
+
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({
+        message: "AI 동선 추천 사용량을 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      });
+      expect(mocks.generateOpenAiItineraryPlan).not.toHaveBeenCalled();
+    });
+
+    it("does not spend a request on the free development preview", async () => {
+      mocks.isOpenAiItineraryPlanConfigured.mockReturnValue(false);
+      mocks.createMockAiItineraryPlan.mockReturnValue(plan);
+      vi.stubEnv("NODE_ENV", "development");
+
+      await POST(createRequest({ tripId }));
+
+      expect(mocks.reserveAiItineraryUsage).not.toHaveBeenCalled();
+    });
+
+    it("does not spend a request when no provider key is configured", async () => {
+      mocks.isOpenAiItineraryPlanConfigured.mockReturnValue(false);
+      vi.stubEnv("NODE_ENV", "production");
+
+      await POST(createRequest({ tripId }));
+
+      expect(mocks.reserveAiItineraryUsage).not.toHaveBeenCalled();
+    });
   });
 });
