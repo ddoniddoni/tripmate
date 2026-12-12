@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 
-import { render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getDemoWorkspaceNavigation } from "@/features/demo/model/demo-navigation";
 import { createDemoWorkspaceDocument } from "@/features/demo/model/demo-trip";
+import { DemoCollaborationStatus } from "@/features/demo/ui/demo-collaboration-status";
 import { DemoTripWorkspace } from "@/features/demo/ui/demo-trip-workspace";
+import { DemoWorkspaceProvider } from "@/features/demo/ui/demo-workspace-provider";
 
 vi.mock("@/features/map-sync/ui/google-itinerary-map", () => ({
   GoogleItineraryMap: ({ destination }: { destination: string }) => (
@@ -23,16 +25,40 @@ function renderDemo(searchParams: { view?: string } = {}) {
   const user = userEvent.setup();
 
   render(
-    <DemoTripWorkspace
-      initialDocument={initialDocument}
-      initialNavigation={getDemoWorkspaceNavigation(
-        searchParams,
-        initialDocument.tripItinerary.itinerary.dayOrder,
-      )}
-    />,
+    <DemoWorkspaceProvider initialDocument={initialDocument}>
+      <DemoCollaborationStatus />
+      <DemoTripWorkspace
+        initialNavigation={getDemoWorkspaceNavigation(
+          searchParams,
+          initialDocument.tripItinerary.itinerary.dayOrder,
+        )}
+      />
+    </DemoWorkspaceProvider>,
   );
 
   return user;
+}
+
+// Each step schedules the next timer only after React commits, so advance in small slices.
+async function advanceScene(milliseconds: number) {
+  const sliceMs = 250;
+
+  for (let elapsed = 0; elapsed < milliseconds; elapsed += sliceMs) {
+    await act(async () => {
+      vi.advanceTimersByTime(Math.min(sliceMs, milliseconds - elapsed));
+    });
+  }
+}
+
+function getPlaceCard(name: string) {
+  const heading = screen.getByRole("heading", { level: 3, name });
+  const card = heading.closest("article");
+
+  if (!card) {
+    throw new Error(`Expected ${name} to render inside a place card.`);
+  }
+
+  return card;
 }
 
 function getTimelineHeadings() {
@@ -128,5 +154,74 @@ describe("DemoTripWorkspace", () => {
     // The itinerary is the demo's default view, so it keeps the URL clean.
     await user.click(within(tabs).getByRole("button", { name: "일정" }));
     expect(window.location.search).toBe("");
+  });
+
+  describe("simulated collaborator", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    // user-event waits on timers internally, which stalls under fake timers; these interactions
+    // are plain button presses, so synchronous fireEvent keeps the scene timing deterministic.
+    it("joins, selects a card, and edits a note without moving the visitor", async () => {
+      renderDemo();
+
+      expect(screen.queryByText("민지님이 일정을 살펴보는 중")).not.toBeInTheDocument();
+
+      await advanceScene(2_000);
+      expect(screen.getByText("민지님이 일정을 살펴보는 중")).toBeInTheDocument();
+
+      await advanceScene(3_000);
+      expect(within(getPlaceCard("함덕해수욕장")).getByText("민지님이 이 장소를 확인 중")).toBeInTheDocument();
+
+      await advanceScene(5_000);
+      expect(within(getPlaceCard("비자림")).getByText(/입장 마감 17시/)).toBeInTheDocument();
+      expect(screen.getByText(/민지님이 비자림 메모를 수정했어요/)).toBeInTheDocument();
+      expect(window.location.search).toBe("");
+      expect(screen.getByRole("button", { name: /1일차/ })).toHaveAttribute("aria-current", "date");
+    });
+
+    it("keeps the collaborator's edit when the visitor undoes their own change", async () => {
+      renderDemo();
+
+      fireEvent.click(screen.getByRole("button", { name: "제주국제공항 아래로 이동" }));
+      await advanceScene(10_000);
+      expect(within(getPlaceCard("비자림")).getByText(/입장 마감 17시/)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "마지막 변경 실행 취소" }));
+
+      expect(getTimelineHeadings().slice(0, 2)).toEqual(["제주국제공항", "해장국 골목"]);
+      expect(within(getPlaceCard("비자림")).getByText(/입장 마감 17시/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "마지막 변경 실행 취소" })).toBeDisabled();
+    });
+
+    it("pauses and resumes the scene", async () => {
+      renderDemo();
+
+      fireEvent.click(screen.getByRole("button", { name: "가상 협업 일시정지" }));
+      await advanceScene(20_000);
+      expect(screen.queryByText("민지님이 일정을 살펴보는 중")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "가상 협업 재생" }));
+      await advanceScene(2_000);
+      expect(screen.getByText("민지님이 일정을 살펴보는 중")).toBeInTheDocument();
+    });
+
+    it("restarts the scene from the beginning on reset", async () => {
+      renderDemo();
+
+      await advanceScene(10_000);
+      expect(screen.getByText(/민지님이 비자림 메모를 수정했어요/)).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "처음 상태로" }));
+
+      expect(screen.queryByText(/민지님이 비자림 메모를 수정했어요/)).not.toBeInTheDocument();
+      expect(within(getPlaceCard("비자림")).queryByText(/입장 마감 17시/)).not.toBeInTheDocument();
+      expect(screen.queryByText("민지님이 일정을 살펴보는 중")).not.toBeInTheDocument();
+    });
   });
 });

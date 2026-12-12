@@ -70,3 +70,39 @@ export function redoDemoWorkspace(history: DemoWorkspaceHistory): DemoWorkspaceH
     present: next,
   };
 }
+
+/** A change made by someone else. Returns null when it does not apply to the given document. */
+export type DemoRemoteChange = (document: DemoWorkspaceDocument) => DemoWorkspaceDocument | null;
+
+export type DemoRemoteChangeResult = {
+  appliedToPresent: boolean;
+  history: DemoWorkspaceHistory;
+};
+
+/**
+ * Applies a collaborator's change the way Liveblocks History treats remote operations: it is
+ * not added to the local undo stack, and undoing or redoing local work keeps it. The change is
+ * therefore rebased onto every snapshot it applies to; snapshots where it does not apply (for
+ * example, before the target item existed) are left as they were.
+ */
+export function applyRemoteDemoChange(
+  history: DemoWorkspaceHistory,
+  change: DemoRemoteChange,
+): DemoRemoteChangeResult {
+  const nextPresent = change(history.present);
+
+  if (!nextPresent) {
+    return { appliedToPresent: false, history };
+  }
+
+  const rebase = (document: DemoWorkspaceDocument) => change(document) ?? document;
+
+  return {
+    appliedToPresent: true,
+    history: {
+      future: history.future.map(rebase),
+      past: history.past.map(rebase),
+      present: nextPresent,
+    },
+  };
+}

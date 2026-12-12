@@ -15,10 +15,12 @@ import type {
   TripExpenseSettlementCompletionMutationResult,
 } from "@/features/collaboration/model/liveblocks-trip-expenses";
 import {
+  applyRemoteDemoChange,
   commitDemoWorkspaceDocument,
   createDemoWorkspaceHistory,
   redoDemoWorkspace,
   undoDemoWorkspace,
+  type DemoRemoteChange,
   type DemoWorkspaceDocument,
   type DemoWorkspaceHistory,
 } from "@/features/demo/model/demo-workspace-history";
@@ -95,7 +97,19 @@ export function useDemoWorkspace(initialDocument: DemoWorkspaceDocument) {
     return { completed: result.completed, success: true };
   }
 
+  /** Applies a simulated collaborator's edit without adding it to the local undo stack. */
+  function applyRemoteChange(change: DemoRemoteChange) {
+    const result = applyRemoteDemoChange(historyRef.current, change);
+
+    if (result.appliedToPresent) {
+      replaceHistory(result.history);
+    }
+
+    return result.appliedToPresent;
+  }
+
   return {
+    applyRemoteChange,
     canRedo: history.future.length > 0,
     canUndo: history.past.length > 0,
     commitChecklistMutation,

@@ -18,12 +18,15 @@ import {
   demoWorkspaceViews,
   isDemoWorkspaceView,
 } from "@/features/demo/model/demo-navigation";
+import { demoCollaborator } from "@/features/demo/model/demo-collaborator-script";
 import { demoCurrentUserId, demoMembers } from "@/features/demo/model/demo-trip";
-import type { DemoWorkspaceDocument } from "@/features/demo/model/demo-workspace-history";
-import { useDemoWorkspace } from "@/features/demo/model/use-demo-workspace";
 import { DemoBanner } from "@/features/demo/ui/demo-banner";
+import { useDemoWorkspaceContext } from "@/features/demo/ui/demo-workspace-provider";
 import { useItineraryEditorController } from "@/features/itinerary-editor/model/use-itinerary-editor";
-import { ItineraryEditorWorkspaceView } from "@/features/itinerary-editor/ui/itinerary-editor-workspace";
+import {
+  ItineraryEditorWorkspaceView,
+  type ItinerarySelectionCollaborator,
+} from "@/features/itinerary-editor/ui/itinerary-editor-workspace";
 import { mockDirectionsAdapter } from "@/features/map-sync/api/mock-directions-adapter";
 import { mockPlaceDetailsAdapter } from "@/features/place-search/api/mock-place-details-adapter";
 import {
@@ -49,7 +52,6 @@ async function requestDemoAiItineraryPlan(trip: Trip): Promise<AiItineraryPlanRe
 const demoMemberIds = demoMembers.map((member) => member.userId);
 
 type DemoTripWorkspaceProps = {
-  initialDocument: DemoWorkspaceDocument;
   initialNavigation: TripWorkspaceNavigation;
 };
 
@@ -57,8 +59,8 @@ type DemoTripWorkspaceProps = {
  * The collaborative trip workspace backed by local state and deterministic providers. It reuses
  * the production views and domain mutations; only storage and provider adapters differ.
  */
-export function DemoTripWorkspace({ initialDocument, initialNavigation }: DemoTripWorkspaceProps) {
-  const workspace = useDemoWorkspace(initialDocument);
+export function DemoTripWorkspace({ initialNavigation }: DemoTripWorkspaceProps) {
+  const { collaborator, workspace } = useDemoWorkspaceContext();
   const { checklist, expenses, settlement, tripItinerary } = workspace.document;
   const { trip } = tripItinerary;
   const workspaceNavigation = useTripWorkspaceNavigation({
@@ -89,6 +91,23 @@ export function DemoTripWorkspace({ initialDocument, initialNavigation }: DemoTr
     settlementState: settlement,
   });
   const memberLabels = getTripMemberLabels(demoMembers, demoCurrentUserId);
+  // Shown on the card only. A collaborator's selection never moves the visitor's own view.
+  const selectedItemCollaborators: ItinerarySelectionCollaborator[] =
+    collaborator.presence.online && collaborator.presence.selectedItemId
+      ? [
+          {
+            color: demoCollaborator.color,
+            connectionId: demoCollaborator.connectionId,
+            name: demoCollaborator.name,
+            selectedItemId: collaborator.presence.selectedItemId,
+          },
+        ]
+      : [];
+
+  function handleReset() {
+    workspace.reset();
+    collaborator.restart();
+  }
 
   function applyAiItineraryPlan(plan: AiItineraryPlan): AiItineraryPlanImportFeedback {
     // Apply against the latest committed document, as the Liveblocks mutation does.
@@ -121,13 +140,18 @@ export function DemoTripWorkspace({ initialDocument, initialNavigation }: DemoTr
   return (
     <PlaceProviderAdaptersProvider adapters={demoPlaceProviderAdapters}>
       <DemoBanner
+        collaboratorActivity={collaborator.presence.lastActivity}
+        collaboratorName={demoCollaborator.name}
         history={{
           canRedo: workspace.canRedo,
           canUndo: workspace.canUndo,
           redo: workspace.redo,
           undo: workspace.undo,
         }}
-        onReset={workspace.reset}
+        isCollaboratorPaused={collaborator.isPaused}
+        isCollaboratorFinished={collaborator.isFinished}
+        onReset={handleReset}
+        onToggleCollaboratorPaused={collaborator.togglePaused}
       />
       <TripWorkspaceTabs
         activeView={activeView}
@@ -165,6 +189,7 @@ export function DemoTripWorkspace({ initialDocument, initialNavigation }: DemoTr
           directionsAdapter={mockDirectionsAdapter}
           editor={editor}
           memberLabels={memberLabels}
+          selectedItemCollaborators={selectedItemCollaborators}
         />
       ) : null}
       {activeView === "preparation" ? (
