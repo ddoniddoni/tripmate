@@ -104,4 +104,18 @@ test.describe("로그인 없는 체험 모드", () => {
 
     expect(forbiddenRequests).toEqual([]);
   });
+
+  test("데스크톱 경비 탭은 지출 기록 옆에 정산 결과를 둔다", async ({ page }) => {
+    await openDemo(page);
+    await page.getByRole("navigation", { name: "여행 작업 공간" }).getByRole("button", { name: "경비" }).click();
+
+    const ledgerBox = await page.getByRole("region", { name: "함께 쓴 돈" }).boundingBox();
+    const settlementBox = await page
+      .getByRole("complementary", { name: "이렇게 보내면 끝나요." })
+      .boundingBox();
+
+    expect(ledgerBox).not.toBeNull();
+    expect(settlementBox).not.toBeNull();
+    expect(settlementBox?.x ?? 0).toBeGreaterThan((ledgerBox?.x ?? 0) + (ledgerBox?.width ?? 0));
+  });
 });

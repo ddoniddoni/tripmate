@@ -7736,6 +7736,11 @@ button.place-suggestion-vote:hover {
     justify-self: stretch;
   }
 
+  /* Restores the single column that the desktop .expense-layout rule above overrides. */
+  .expense-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .expense-settlement-panel {
     position: static;
   }
