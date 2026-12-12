@@ -167,6 +167,7 @@ Liveblocks 방 접속은 클라이언트가 비밀 키를 받는 방식이 아�
 - 응답을 Zod로 다시 검증하고 여행 날짜와 일치하는 결과만 반영
 - 기존 사용자가 작성한 날짜 메모는 보존하고 비어 있는 날짜 중심으로 적용
 - API 키가 없는 개발 환경에서는 외부 호출 없는 deterministic mock 제공
+- 호출 전에 사용자별 일일 한도와 전체 일/월 한도를 DB에서 원자적으로 예약하고, 초과 시 429와 사유별 안내를 반환. 사용량을 확인할 수 없으면 호출하지 않음(fail-closed)
 
 ## 핵심 기술적 의사결정
 
@@ -286,7 +287,7 @@ src/
 - Supabase RLS로 여행·멤버·초대·커버 이미지 접근 범위 제한
 - Liveblocks secret, Supabase service role, 서버 Google 키, OpenAI 키를 브라우저 번들에서 제외
 - 초대 토큰과 내부 복귀 경로를 검증해 권한 없는 여행 접근과 open redirect 방지
-- Google API 사용량을 서버의 private counter로 원자적으로 예약해 예산 초과 방지
+- Google API와 AI 초안 사용량을 서버의 private counter로 원자적으로 예약해 예산 초과 방지. AI는 한 사용자가 전체 예산을 쓰지 못하도록 사용자별 일일 한도를 함께 적용
 - 외부 Provider 오류가 일정 편집 전체를 막지 않도록 loading, empty, retry, limit 상태 분리
 - 공개 필수 환경 변수는 앱 초기화 단계에서 검증하고, 서버 비밀 키는 각 서버 경계에서 확인
 

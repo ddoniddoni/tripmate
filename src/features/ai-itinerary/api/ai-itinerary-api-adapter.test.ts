@@ -56,6 +56,18 @@ describe("requestAiItineraryPlan", () => {
     );
   });
 
+  it("passes the server's usage-limit guidance through to the traveler", async () => {
+    const message = "AI 동선 초안은 하루 5번까지 만들 수 있어요. 내일 다시 시도해 주세요.";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ message }), { status: 429 })),
+    );
+
+    await expect(requestAiItineraryPlan("d4f6f86c-8e85-4d2a-b77f-f2b15d1be3d8")).rejects.toThrow(
+      message,
+    );
+  });
+
   it("does not accept an untrusted malformed response", async () => {
     vi.stubGlobal(
       "fetch",
