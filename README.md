@@ -7,14 +7,17 @@
 친구들과 한 화면에서 일정을 만들고, 장소·준비물·공동 경비까지 정리하는<br />
 **실시간 협업 여행 플래너**
 
-[![Live Demo](https://img.shields.io/badge/Live-Demo-0F766E?style=for-the-badge&logo=vercel&logoColor=white)](https://tripmate-xi-six.vercel.app)
+[![Live Demo](https://img.shields.io/badge/Live-Demo-FF385C?style=for-the-badge&logo=vercel&logoColor=white)](https://tripmate-xi-six.vercel.app)
 [![Next.js](https://img.shields.io/badge/Next.js-16-111111?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Portfolio](https://img.shields.io/badge/Portfolio-Project-F59E0B?style=for-the-badge)](https://github.com/ddoniddoni/tripmate)
+[![Portfolio](https://img.shields.io/badge/Portfolio-Project-222222?style=for-the-badge)](https://github.com/ddoniddoni/tripmate)
 
 **[로그인 없이 체험하기](https://tripmate-xi-six.vercel.app/demo)** · [서비스 열기](https://tripmate-xi-six.vercel.app) · [개발 포트폴리오](docs/PORTFOLIO.md) · [기능 살펴보기](#핵심-경험)
 
-<img src="src/app/opengraph-image.png" alt="TripMate 첫 화면. 제주 여행 일정표에서 가상 멤버 민지가 비자림 메모를 고치는 장면" width="820" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/preview-dark.png" />
+  <img src="src/app/opengraph-image.png" alt="TripMate 첫 화면. 제주 여행 일정표에서 가상 멤버 민지가 비자림 메모를 고치는 장면" width="820" />
+</picture>
 
 </div>
 
@@ -43,6 +46,31 @@ TripMate는 **장소를 찾고, 일정으로 옮기고, 함께 조정하는 과�
 | **“같이 정하자.”** | 가입된 계정을 편집자·보기 전용으로 초대하고, 알림에서 수락·거절한 뒤 함께 계획합니다. |
 | **“출발 전에 뭐 챙기지?”** | 담당자와 상태를 갖춘 준비물 체크리스트, 공동 경비와 정산 가이드를 한곳에서 관리합니다. |
 
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/feature-search.png" alt="장소를 일정에 추가하는 창. 해수욕장을 검색하자 함덕해수욕장과 협재해수욕장이 결과로 보인다." />
+      <br /><strong>장소 찾기</strong><br /><sub>검색 결과를 고르면 주소와 좌표가 담긴 일정 카드가 돼요.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/feature-day-plan.png" alt="1일차 일정표. 제주국제공항, 해장국 골목, 함덕해수욕장 사이에 자동차 이동 시간과 여유 시간이 보인다." />
+      <br /><strong>하루 동선</strong><br /><sub>장소 사이 이동 시간과 여유를 보며 순서를 조정해요.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/images/feature-collaboration.png" alt="비자림 일정 카드에 민지님이 이 장소를 확인 중이라는 표시와 민지님이 방금 고친 메모가 보인다." />
+      <br /><strong>함께 편집</strong><br /><sub>누가 어떤 일정을 보고 있는지, 무엇을 고쳤는지 바로 보여요.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/images/feature-settlement.png" alt="정산 결과. 지우는 158,000원을 받고, 민지는 52,000원, 준호는 106,000원을 보내면 된다는 송금 안내." />
+      <br /><strong>정산</strong><br /><sub>함께 쓴 돈을 기록하면 누가 누구에게 얼마를 보낼지 계산해요.</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>모든 화면은 로그인 없는 체험 모드(<code>/demo</code>)의 실제 화면입니다. 지도 영역은 캡처에서 제외했습니다.</sub>
+
 ### 계획을 바꿔도 불안하지 않게
 
 - 일정 추가·수정·복제·삭제와 날짜 간 이동
@@ -51,6 +79,10 @@ TripMate는 **장소를 찾고, 일정으로 옮기고, 함께 조정하는 과�
 - 연결 중·재연결 중·오프라인·읽기 전용 상태를 분명하게 표시
 - 데스크톱 3열 편집 화면과 모바일 친화적 화면 전환
 - 선택한 테마를 기억하는 라이트 / 다크 모드
+
+<p align="center">
+  <img src="docs/images/mobile.png" alt="모바일 화면 세 개. 민지님이 확인 중인 비자림 일정, 여행 개요, 준비물 체크리스트가 하단 탭과 함께 보인다." width="820" />
+</p>
 
 ### AI로 시작하고, 팀과 완성하기
 
