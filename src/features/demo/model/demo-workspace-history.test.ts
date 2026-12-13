@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { createDemoWorkspaceDocument } from "@/features/demo/model/demo-trip";
 import {
+  applyRemoteDemoChange,
   commitDemoWorkspaceDocument,
   createDemoWorkspaceHistory,
   demoHistoryLimit,
@@ -71,5 +72,39 @@ describe("demo workspace history", () => {
     }
 
     expect(history.past).toHaveLength(demoHistoryLimit);
+  });
+
+  it("keeps a remote change when local work is undone and redone", () => {
+    const localEdit = withTitle(initialDocument, "내 변경");
+    const history = commitDemoWorkspaceDocument(createDemoWorkspaceHistory(initialDocument), localEdit);
+    const remoteNote = (document: DemoWorkspaceDocument): DemoWorkspaceDocument => ({
+      ...document,
+      tripItinerary: {
+        ...document.tripItinerary,
+        trip: { ...document.tripItinerary.trip, destination: "원격 변경" },
+      },
+    });
+
+    const result = applyRemoteDemoChange(history, remoteNote);
+    const undone = undoDemoWorkspace(result.history);
+    const redone = redoDemoWorkspace(undone);
+
+    expect(result.appliedToPresent).toBe(true);
+    expect(result.history.past).toHaveLength(1);
+    expect(undone.present.tripItinerary.trip).toMatchObject({
+      destination: "원격 변경",
+      title: initialDocument.tripItinerary.trip.title,
+    });
+    expect(redone.present.tripItinerary.trip).toMatchObject({
+      destination: "원격 변경",
+      title: "내 변경",
+    });
+  });
+
+  it("leaves history untouched when a remote change does not apply to the present", () => {
+    const history = createDemoWorkspaceHistory(initialDocument);
+    const result = applyRemoteDemoChange(history, () => null);
+
+    expect(result).toEqual({ appliedToPresent: false, history });
   });
 });

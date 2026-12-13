@@ -4,7 +4,23 @@ import { shallow } from "@liveblocks/client";
 import { useOthers, useStatus } from "@liveblocks/react";
 
 import { getCollaboratorActivityCopy } from "@/features/collaboration/model/collaboration-presence";
-import { getCollaborationConnectionCopy } from "@/features/collaboration/model/trip-room";
+import type { TripWorkspaceView } from "@/features/collaboration/model/trip-workspace-navigation";
+import {
+  getCollaborationConnectionCopy,
+  type CollaborationConnectionStatus,
+} from "@/features/collaboration/model/trip-room";
+
+export type CollaborationStatusCollaborator = {
+  activeWorkspace?: TripWorkspaceView;
+  color: string;
+  connectionId: number;
+  name: string;
+};
+
+type CollaborationStatusViewProps = {
+  collaborators: readonly CollaborationStatusCollaborator[];
+  status: CollaborationConnectionStatus;
+};
 
 export function TripCollaborationStatus() {
   const status = useStatus();
@@ -18,6 +34,12 @@ export function TripCollaborationStatus() {
       })),
     shallow,
   );
+
+  return <CollaborationStatusView collaborators={collaborators} status={status} />;
+}
+
+/** Presence pill shared by the Liveblocks room and the demo's simulated collaborator. */
+export function CollaborationStatusView({ collaborators, status }: CollaborationStatusViewProps) {
   const connectionCopy = getCollaborationConnectionCopy(status);
   const collaboratorCount = collaborators.length;
   const activityCopy = getCollaboratorActivityCopy(collaborators);

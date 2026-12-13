@@ -7,7 +7,9 @@ import {
   demoTripLeadDays,
   getCalendarDateInTimeZone,
 } from "@/features/demo/model/demo-trip";
+import { DemoCollaborationStatus } from "@/features/demo/ui/demo-collaboration-status";
 import { DemoTripWorkspace } from "@/features/demo/ui/demo-trip-workspace";
+import { DemoWorkspaceProvider } from "@/features/demo/ui/demo-workspace-provider";
 import { ItineraryEditorShell } from "@/features/itinerary-editor/ui/itinerary-editor-shell";
 
 export const metadata: Metadata = {
@@ -19,8 +21,9 @@ type DemoPageProps = {
   searchParams: Promise<{ day?: string; view?: string }>;
 };
 
-// Public, unauthenticated route. It renders synthetic data only and never touches Supabase,
-// Liveblocks, or paid provider APIs; the only external load is the metered Google map.
+// Public, unauthenticated route. It renders synthetic data and a scripted collaborator only and
+// never touches Supabase, Liveblocks, or paid provider APIs; the only external load is the
+// metered Google map.
 export default async function DemoPage({ searchParams }: DemoPageProps) {
   const params = await searchParams;
   const now = new Date();
@@ -32,22 +35,14 @@ export default async function DemoPage({ searchParams }: DemoPageProps) {
   );
 
   return (
-    <ItineraryEditorShell
-      collaborationControl={
-        <span className="sync-pill demo-mode-pill">
-          <i aria-hidden="true" />
-          체험 모드 · 저장되지 않음
-        </span>
-      }
-      homeHref="/"
-      homeLabel="TripMate 처음 화면으로 이동"
-      itineraryEditor={
-        <DemoTripWorkspace
-          initialDocument={initialDocument}
-          initialNavigation={initialNavigation}
-        />
-      }
-      tripItinerary={initialDocument.tripItinerary}
-    />
+    <DemoWorkspaceProvider initialDocument={initialDocument}>
+      <ItineraryEditorShell
+        collaborationControl={<DemoCollaborationStatus />}
+        homeHref="/"
+        homeLabel="TripMate 처음 화면으로 이동"
+        itineraryEditor={<DemoTripWorkspace initialNavigation={initialNavigation} />}
+        tripItinerary={initialDocument.tripItinerary}
+      />
+    </DemoWorkspaceProvider>
   );
 }

@@ -105,3 +105,37 @@ test.describe("로그인 없는 체험 모드", () => {
     expect(forbiddenRequests).toEqual([]);
   });
 });
+
+test.describe("체험 모드의 가상 협업자", () => {
+  test("민지가 접속해 카드를 확인하고 메모를 고쳐도 내 화면과 되돌리기는 유지된다", async ({ page }) => {
+    const forbiddenRequests = await openDemo(page);
+    const bijarimCard = page.locator("article").filter({
+      has: page.getByRole("heading", { level: 3, name: "비자림" }),
+    });
+
+    await page.getByRole("button", { name: "제주국제공항 아래로 이동" }).click();
+
+    await expect(page.getByText("민지님이 일정을 살펴보는 중")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByText("민지님이 이 장소를 확인 중")).toBeVisible({ timeout: 6_000 });
+    await expect(bijarimCard.getByText(/입장 마감 17시/)).toBeVisible({ timeout: 8_000 });
+    await expect(page.getByText(/민지님이 비자림 메모를 수정했어요/)).toBeVisible();
+
+    await page.getByRole("button", { name: "마지막 변경 실행 취소" }).click();
+
+    await expect(timelineHeadings(page).nth(0)).toHaveText("제주국제공항");
+    await expect(bijarimCard.getByText(/입장 마감 17시/)).toBeVisible();
+    await expect(page).toHaveURL(/\/demo$/);
+    expect(forbiddenRequests).toEqual([]);
+  });
+
+  test("가상 협업을 일시정지하면 장면이 진행되지 않는다", async ({ page }) => {
+    await openDemo(page);
+
+    await page.getByRole("button", { name: "가상 협업 일시정지" }).click();
+    await page.waitForTimeout(3_000);
+    await expect(page.getByText("민지님이 일정을 살펴보는 중")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "가상 협업 재생" }).click();
+    await expect(page.getByText("민지님이 일정을 살펴보는 중")).toBeVisible({ timeout: 5_000 });
+  });
+});
