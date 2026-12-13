@@ -1,8 +1,9 @@
 name: CI
 
 on:
+  # Every pull request, including ones stacked on another feature branch. A stacked PR that is
+  # later retargeted is checked again by the push run when it merges into develop.
   pull_request:
-    branches: [develop, main]
   push:
     branches: [develop, main]
   workflow_dispatch:
