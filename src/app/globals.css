@@ -15735,3 +15735,20 @@ html[data-theme="dark"] .editor-layout .timeline-list .timeline-travel-buffer.ha
   margin: 5px 6px;
   background: var(--line-soft);
 }
+
+/* Desktop: the day list and the map stay in view while the timeline scrolls. overflow: hidden
+   on the shell made it a scroll container, which silently disabled every position: sticky
+   inside it; clip keeps the clipping without creating one. The header and tabs scroll away, so
+   the panels stick to the top of the viewport and fill its height. */
+@media (min-width: 861px) {
+  .editor-shell {
+    overflow: clip;
+  }
+
+  .editor-layout > .day-sidebar,
+  .editor-layout > .map-panel {
+    top: 0;
+    height: 100vh;
+    height: 100dvh;
+  }
+}

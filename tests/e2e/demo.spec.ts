@@ -159,3 +159,25 @@ test.describe("체험 모드의 가상 협업자", () => {
     await expect(page.getByText("민지님이 일정을 살펴보는 중")).toBeVisible({ timeout: 5_000 });
   });
 });
+
+test.describe("넓은 화면의 편집 레이아웃", () => {
+  test.use({ viewport: { width: 1440, height: 800 } });
+
+  test("일정을 내려도 날짜 목록과 지도 패널이 화면에 붙어 있다", async ({ page }) => {
+    await openDemo(page);
+
+    const daySidebar = page.getByRole("complementary", { name: "여행 날짜" });
+    const mapPanel = page.locator("#itinerary-map-panel");
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+
+    for (const panel of [daySidebar, mapPanel]) {
+      await expect
+        .poll(async () => {
+          const box = await panel.boundingBox();
+          return box ? { bottom: Math.round(box.y + box.height), top: Math.round(box.y) } : null;
+        })
+        .toEqual({ bottom: 800, top: 0 });
+    }
+  });
+});
