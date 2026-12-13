@@ -129,6 +129,8 @@ type GoogleItineraryMapMarker = {
 };
 
 type GoogleItineraryMapProps = {
+  /** The selected day's color, shared with the timeline markers. */
+  accentColor?: string;
   destination: string;
   markers: readonly GoogleItineraryMapMarker[];
   onSelect: (itemId: string) => void;
@@ -253,7 +255,10 @@ function getMapStyles(theme: Theme): readonly GoogleMapStyle[] {
   return theme === "dark" ? darkGoogleMapStyles : [];
 }
 
+const defaultAccentColor = "#ff385c";
+
 function GoogleItineraryMapWithMarkers({
+  accentColor = defaultAccentColor,
   destination,
   markers,
   onSelect,
@@ -410,12 +415,12 @@ function GoogleItineraryMapWithMarkers({
       const isSelected = marker.isSelected;
       const mapMarker = new maps.Marker({
         icon: {
-          fillColor: isSelected ? "#e00b41" : "#ff385c",
+          fillColor: accentColor,
           fillOpacity: 1,
           path: maps.SymbolPath.CIRCLE,
-          scale: isSelected ? 12 : 10,
+          scale: isSelected ? 13 : 10,
           strokeColor: "#ffffff",
-          strokeWeight: 3,
+          strokeWeight: isSelected ? 5 : 3,
         },
         label: getMarkerLabel(index),
         map,
@@ -433,7 +438,7 @@ function GoogleItineraryMapWithMarkers({
         geodesic: true,
         map,
         path: routeCoordinates.map(toGoogleCoordinate),
-        strokeColor: "#ff385c",
+        strokeColor: accentColor,
         strokeOpacity: 0.86,
         strokeWeight: 4,
       });
@@ -452,6 +457,7 @@ function GoogleItineraryMapWithMarkers({
 
     return cleanupMapObjects;
   }, [
+    accentColor,
     fitMapToMarkers,
     mapState,
     markers,

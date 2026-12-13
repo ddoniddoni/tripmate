@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -61,6 +61,12 @@ function getPlaceCard(name: string) {
   return card;
 }
 
+/** Moves the first stop down through its card menu without user-event, for fake-timer tests. */
+function moveAirportDownWithMenu() {
+  fireEvent.keyDown(screen.getByRole("button", { name: "제주국제공항 더 보기" }), { key: "Enter" });
+  fireEvent.click(screen.getByRole("menuitem", { name: "아래로 이동" }));
+}
+
 function getTimelineHeadings() {
   return screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent);
 }
@@ -100,8 +106,11 @@ describe("DemoTripWorkspace", () => {
 
     expect(undoButton).toBeDisabled();
 
-    await user.click(screen.getByRole("button", { name: "제주국제공항 아래로 이동" }));
-    expect(getTimelineHeadings().slice(0, 2)).toEqual(["해장국 골목", "제주국제공항"]);
+    await user.click(screen.getByRole("button", { name: "제주국제공항 더 보기" }));
+    await user.click(await screen.findByRole("menuitem", { name: "아래로 이동" }));
+    await waitFor(() =>
+      expect(getTimelineHeadings().slice(0, 2)).toEqual(["해장국 골목", "제주국제공항"]),
+    );
 
     await user.click(undoButton);
     expect(getTimelineHeadings().slice(0, 2)).toEqual(["제주국제공항", "해장국 골목"]);
@@ -188,8 +197,9 @@ describe("DemoTripWorkspace", () => {
     it("keeps the collaborator's edit when the visitor undoes their own change", async () => {
       renderDemo();
 
-      fireEvent.click(screen.getByRole("button", { name: "제주국제공항 아래로 이동" }));
+      moveAirportDownWithMenu();
       await advanceScene(10_000);
+      expect(getTimelineHeadings().slice(0, 2)).toEqual(["해장국 골목", "제주국제공항"]);
       expect(within(getPlaceCard("비자림")).getByText(/입장 마감 17시/)).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole("button", { name: "마지막 변경 실행 취소" }));

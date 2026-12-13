@@ -6,15 +6,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { jejuTrip } from "@/entities/itinerary/mock/jeju-trip";
 import type { TripItinerary } from "@/entities/itinerary/model/trip-itinerary";
+import { dayTones } from "@/features/itinerary-editor/model/day-tones";
 import { ItineraryEditorWorkspace } from "@/features/itinerary-editor/ui/itinerary-editor-workspace";
 
 vi.mock("@/features/map-sync/ui/google-itinerary-map", () => ({
   GoogleItineraryMap: ({
+    accentColor,
     destination,
     markers,
     onSelect,
     routeCoordinates = [],
   }: {
+    accentColor?: string;
     destination: string;
     markers: Array<{
       coordinate: { latitude: number; longitude: number };
@@ -25,7 +28,7 @@ vi.mock("@/features/map-sync/ui/google-itinerary-map", () => ({
     onSelect: (itemId: string) => void;
     routeCoordinates?: Array<{ latitude: number; longitude: number }>;
   }) => (
-    <div role="region" aria-label={`${destination} 선택 일정 지도`}>
+    <div role="region" aria-label={`${destination} 선택 일정 지도`} data-accent-color={accentColor}>
       <output data-testid="map-route-signature">
         {routeCoordinates.map((coordinate) => `${coordinate.latitude}:${coordinate.longitude}`).join("|")}
       </output>
@@ -65,6 +68,18 @@ function renderWorkspace(
     />,
   );
   return user;
+}
+
+type TestUser = ReturnType<typeof userEvent.setup>;
+
+/** Opens a card's "more" menu and picks one action, then waits for the menu to close. */
+async function chooseItemAction(user: TestUser, placeName: string, action: string) {
+  await user.click(screen.getByRole("button", { name: `${placeName} 더 보기` }));
+  // Radix labels the menu with its trigger.
+  const menu = await screen.findByRole("menu", { name: `${placeName} 더 보기` });
+
+  await user.click(within(menu).getByRole("menuitem", { name: action }));
+  await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
 }
 
 function createTripWithSuggestion(): TripItinerary {
@@ -352,7 +367,7 @@ describe("ItineraryEditorWorkspace", () => {
   it("edits an existing item while preserving its position", async () => {
     const user = renderWorkspace();
 
-    await user.click(screen.getByRole("button", { name: "우진해장국 수정" }));
+    await chooseItemAction(user, "우진해장국", "수정");
     const dialog = await screen.findByRole("dialog", { name: "우진해장국" });
     const nameInput = within(dialog).getByLabelText("장소 이름");
 
@@ -368,7 +383,7 @@ describe("ItineraryEditorWorkspace", () => {
   it("warns about overlapping schedules without preventing the update", async () => {
     const user = renderWorkspace();
 
-    await user.click(screen.getByRole("button", { name: "우진해장국 수정" }));
+    await chooseItemAction(user, "우진해장국", "수정");
     const dialog = await screen.findByRole("dialog", { name: "우진해장국" });
     await user.selectOptions(within(dialog).getByRole("combobox", { name: "도착 시간 시" }), "11");
     await user.selectOptions(within(dialog).getByRole("combobox", { name: "도착 시간 분" }), "30");
@@ -387,6 +402,8 @@ describe("ItineraryEditorWorkspace", () => {
 
     expect(await screen.findByText("자동차 약 5분 · 55분 여유")).toBeInTheDocument();
     expect(screen.getByText("자동차 약 5분 · 85분 여유")).toBeInTheDocument();
+    // The visual row is one short line; screen readers still hear what it means.
+    expect(screen.getAllByText("다음 일정까지 이동")).toHaveLength(2);
   });
 
   it("warns when the next schedule starts before the required travel time", async () => {
@@ -395,6 +412,7 @@ describe("ItineraryEditorWorkspace", () => {
     renderWorkspace(true, tripWithTightTravelTime);
 
     expect(await screen.findByText("자동차 약 5분 필요 · 3분 부족")).toBeInTheDocument();
+    expect(screen.getByText("이동 시간 촉박")).toBeInTheDocument();
     expect(screen.getByText("이동 촉박")).toBeInTheDocument();
   });
 
@@ -412,7 +430,7 @@ describe("ItineraryEditorWorkspace", () => {
   it("requires confirmation before deleting an item", async () => {
     const user = renderWorkspace();
 
-    await user.click(screen.getByRole("button", { name: "함덕해수욕장 삭제" }));
+    await chooseItemAction(user, "함덕해수욕장", "삭제");
     const dialog = await screen.findByRole("alertdialog", {
       name: "함덕해수욕장을 삭제할까요?",
     });
@@ -425,9 +443,11 @@ describe("ItineraryEditorWorkspace", () => {
   it("duplicates an existing item immediately after its source", async () => {
     const user = renderWorkspace();
 
-    await user.click(screen.getByRole("button", { name: "우진해장국 복제" }));
+    await chooseItemAction(user, "우진해장국", "복제");
 
-    expect(screen.getAllByRole("heading", { name: "우진해장국" })).toHaveLength(2);
+    await waitFor(() =>
+      expect(screen.getAllByRole("heading", { name: "우진해장국" })).toHaveLength(2),
+    );
     expect(screen.getByText("일정 4개 · Asia/Seoul")).toBeInTheDocument();
     expect(screen.getByText("우진해장국 일정을 복제했습니다.")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "우진해장국 선택" })[1]).toHaveAttribute(
@@ -493,12 +513,72 @@ describe("ItineraryEditorWorkspace", () => {
   it("reorders items through the keyboard-friendly move controls", async () => {
     const user = renderWorkspace();
 
-    await user.click(screen.getByRole("button", { name: "우진해장국 아래로 이동" }));
+    await chooseItemAction(user, "우진해장국", "아래로 이동");
 
+    expect(await screen.findByText(/우진해장국을 2번째로 이동했습니다/)).toBeInTheDocument();
     const headings = screen.getAllByRole("heading", { level: 3 });
     expect(headings[0]).toHaveTextContent("함덕해수욕장");
     expect(headings[1]).toHaveTextContent("우진해장국");
     expect(screen.getByText(/우진해장국을 2번째로 이동했습니다/)).toBeInTheDocument();
+  });
+
+  it("keeps less frequent card actions in one menu that returns focus when closed", async () => {
+    const user = renderWorkspace();
+    const trigger = screen.getByRole("button", { name: "우진해장국 더 보기" });
+
+    await user.click(trigger);
+    const menu = await screen.findByRole("menu", { name: "우진해장국 더 보기" });
+
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent),
+    ).toEqual(["위로 이동", "아래로 이동", "다른 날짜로 이동", "수정", "복제", "삭제"]);
+    // The first stop cannot move further up.
+    expect(within(menu).getByRole("menuitem", { name: "위로 이동" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+    expect(trigger).toHaveFocus();
+  });
+
+  it("opens a dialog from the card menu without the menu taking focus back", async () => {
+    const user = renderWorkspace();
+
+    await chooseItemAction(user, "우진해장국", "다른 날짜로 이동");
+    const dialog = await screen.findByRole("dialog", { name: "우진해장국 이동" });
+
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+  });
+
+  it("keeps focus on the card menu after moving a stop from it", async () => {
+    const user = renderWorkspace();
+
+    await chooseItemAction(user, "우진해장국", "아래로 이동");
+
+    expect(await screen.findByText(/우진해장국을 2번째로 이동했습니다/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "우진해장국 더 보기" })).toHaveFocus();
+  });
+
+  it("gives each day one color shared by the day list, the timeline and the map", async () => {
+    const user = renderWorkspace();
+    const map = screen.getByRole("region", { name: /선택 일정 지도/ });
+    const layout = map.closest<HTMLElement>(".editor-layout");
+
+    expect(layout?.style.getPropertyValue("--day-tone")).toBe(dayTones[0].color);
+    expect(map).toHaveAttribute("data-accent-color", dayTones[0].color);
+
+    const secondDay = screen.getByRole("button", { name: /2일차/ });
+    expect(secondDay.style.getPropertyValue("--day-tone")).toBe(dayTones[1].color);
+
+    await user.click(secondDay);
+
+    expect(layout?.style.getPropertyValue("--day-tone")).toBe(dayTones[1].color);
+    expect(map).toHaveAttribute("data-accent-color", dayTones[1].color);
   });
 
   it("sorts a day's route order by the entered start times on request", async () => {
@@ -520,7 +600,7 @@ describe("ItineraryEditorWorkspace", () => {
   it("moves an item to an empty day through the accessible move dialog", async () => {
     const user = renderWorkspace();
 
-    await user.click(screen.getByRole("button", { name: "우진해장국 다른 날짜로 이동" }));
+    await chooseItemAction(user, "우진해장국", "다른 날짜로 이동");
     const dialog = await screen.findByRole("dialog", { name: "우진해장국 이동" });
 
     expect(within(dialog).getByLabelText("이동할 위치")).toHaveValue("0");
@@ -629,7 +709,7 @@ describe("ItineraryEditorWorkspace", () => {
 
     expect(initialRoutePoints).toBeTruthy();
 
-    await user.click(screen.getByRole("button", { name: "비자림 위로 이동" }));
+    await chooseItemAction(user, "비자림", "위로 이동");
 
     await waitFor(() => {
       const updatedRoutePoints = screen.getByTestId("map-route-signature").textContent;
@@ -662,8 +742,7 @@ describe("ItineraryEditorWorkspace", () => {
     const user = renderWorkspace(false);
 
     expect(screen.queryByRole("button", { name: "장소 추가" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "우진해장국 수정" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "우진해장국 복제" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "우진해장국 더 보기" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "우진해장국 순서 이동" })).not.toBeInTheDocument();
 
     const mapMarker = screen.getByRole("button", { name: "함덕해수욕장 지도에서 선택" });
