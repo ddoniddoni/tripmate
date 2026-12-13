@@ -2,8 +2,8 @@
 
 import { useDeferredValue, useEffect, useState } from "react";
 
-import { placeSearchApiAdapter } from "@/features/place-search/api/place-search-api-adapter";
 import type { PlaceSearchAdapter } from "@/features/place-search/model/place-search-adapter";
+import { usePlaceProviderAdapters } from "@/features/place-search/model/place-provider-adapters";
 
 type PlaceSearchStatus = "error" | "idle" | "loading" | "success";
 
@@ -22,9 +22,11 @@ type SearchState = {
 const defaultDebounceMs = 250;
 
 export function usePlaceSearch({
-  adapter = placeSearchApiAdapter,
+  adapter: adapterOverride,
   debounceMs = defaultDebounceMs,
 }: UsePlaceSearchOptions = {}) {
+  const providerAdapters = usePlaceProviderAdapters();
+  const adapter = adapterOverride ?? providerAdapters.search;
   const [query, setQuery] = useState("");
   const [searchState, setSearchState] = useState<SearchState>({
     query: "",

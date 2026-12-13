@@ -20,8 +20,14 @@ type AiItineraryPlannerDialogProps = {
   onApplyPlan?: (plan: AiItineraryPlan) => AiItineraryPlanImportFeedback;
   onOpenChange?: (open: boolean) => void;
   open?: boolean;
+  /** Defaults to the authenticated server route. The public demo passes a local mock instead. */
+  requestPlan?: (trip: Trip) => Promise<AiItineraryPlanResult>;
   trip: Trip;
 };
+
+function requestServerAiItineraryPlan(trip: Trip) {
+  return requestAiItineraryPlan(trip.id);
+}
 
 const periodLabels: Record<AiItineraryStopPeriod, string> = {
   afternoon: "오후",
@@ -65,7 +71,7 @@ function RoutePlan({ plan, source }: AiItineraryPlanResult) {
           <span className="section-kicker">ROUTE DRAFT</span>
           {source === "mock" ? (
             <span className="ai-itinerary-mock-badge" role="status">
-              개발용 미리보기
+              샘플 초안 · AI 미사용
             </span>
           ) : null}
         </div>
@@ -142,6 +148,7 @@ export function AiItineraryPlannerDialog({
   onApplyPlan,
   onOpenChange,
   open: controlledOpen,
+  requestPlan = requestServerAiItineraryPlan,
   trip,
 }: AiItineraryPlannerDialogProps) {
   const descriptionId = useId();
@@ -166,7 +173,7 @@ export function AiItineraryPlannerDialog({
     setIsLoading(true);
 
     try {
-      setResult(await requestAiItineraryPlan(trip.id));
+      setResult(await requestPlan(trip));
     } catch (error) {
       setErrorMessage(
         error instanceof Error

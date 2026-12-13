@@ -4,6 +4,8 @@ import {
   createEmptyTripExpenseSettlementState,
   createTripExpenseSettlementTransferKey,
   getTripExpenseSettlementProgress,
+  resetTripExpenseSettlementState,
+  toggleTripExpenseSettlementTransferCompletion,
   tripExpenseSettlementStateSchema,
 } from "@/entities/expense/model/trip-expense-settlement-state";
 
@@ -54,5 +56,50 @@ describe("trip expense settlement state", () => {
         revision: 2,
       }).success,
     ).toBe(false);
+  });
+
+  it("toggles a transfer completion within the current revision", () => {
+    const toggleInput = {
+      completedAt: "2026-04-18T12:00:00.000Z",
+      completedBy: "user-minji",
+      revision: 0,
+      transfer,
+    };
+    const completed = toggleTripExpenseSettlementTransferCompletion(
+      createEmptyTripExpenseSettlementState(),
+      toggleInput,
+    );
+
+    expect(completed).toMatchObject({ completed: true, success: true });
+
+    if (!completed.success) {
+      throw new Error("Expected the transfer to be completed.");
+    }
+
+    expect(getTripExpenseSettlementProgress([transfer], completed.state).completedTransferCount).toBe(1);
+
+    const reopened = toggleTripExpenseSettlementTransferCompletion(completed.state, toggleInput);
+
+    expect(reopened).toMatchObject({ completed: false, success: true });
+
+    if (!reopened.success) {
+      throw new Error("Expected the transfer to be reopened.");
+    }
+
+    expect(reopened.state.completedTransfers).toEqual({});
+  });
+
+  it("rejects a completion requested against an outdated revision", () => {
+    const state = resetTripExpenseSettlementState(createEmptyTripExpenseSettlementState());
+
+    expect(state).toEqual({ completedTransfers: {}, revision: 1 });
+    expect(
+      toggleTripExpenseSettlementTransferCompletion(state, {
+        completedAt: "2026-04-18T12:00:00.000Z",
+        completedBy: "user-minji",
+        revision: 0,
+        transfer,
+      }),
+    ).toMatchObject({ code: "settlement-changed", success: false });
   });
 });

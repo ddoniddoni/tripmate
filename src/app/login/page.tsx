@@ -1,6 +1,6 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { isDevelopmentAuthenticationEnabled } from "@/features/auth/model/development-auth";
 import { getAuthenticatedUser } from "@/features/auth/model/get-authenticated-user";
 import { LoginForm } from "@/features/auth/ui/login-form";
 import { BrandMark } from "@/shared/ui/brand-mark";
@@ -19,8 +19,6 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     redirect(nextPath);
   }
 
-  const allowDevelopmentSession = isDevelopmentAuthenticationEnabled();
-
   return (
     <main className="login-page">
       <section className="login-card" aria-labelledby="login-heading">
@@ -29,22 +27,26 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           <span className="eyebrow">함께 만드는 여행</span>
           <h1 id="login-heading">여행을 계속 계획해 볼까요?</h1>
           <p>
-            {allowDevelopmentSession
-              ? "이메일만 입력하면 인증 메일 없이 바로 여행을 시작할 수 있어요."
-              : "이메일 인증을 완료하면 나의 여행을 안전하게 관리할 수 있어요."}
+            처음 가입할 때만 이메일을 확인하고,
+            <br />{" "}
+            이후에는 이메일과 비밀번호로 바로 로그인할 수 있어요.
           </p>
         </div>
         {params.auth === "confirmation-failed" ? (
           <p className="login-message login-message-error" role="alert">
-            로그인 링크를 확인하지 못했습니다. 새 링크를 요청해 주세요.
+            계정 확인 링크를 확인하지 못했습니다. 회원가입을 다시 시도해 주세요.
           </p>
         ) : null}
-        <LoginForm allowDevelopmentSession={allowDevelopmentSession} nextPath={nextPath} />
+        <LoginForm nextPath={nextPath} />
         <p className="login-help">
-          {allowDevelopmentSession
-            ? "개발 환경에서는 실제 Supabase 계정으로 바로 로그인합니다. 초대와 공동 편집도 바로 사용할 수 있어요."
-            : "인증 링크는 한 번만 사용할 수 있으며, 잠시 후 만료됩니다."}
+          비밀번호는 8자 이상으로 설정해 주세요. 이메일 확인은 처음 가입할 때만 필요합니다.
         </p>
+        <div className="login-demo-entry">
+          <span>먼저 둘러보고 싶다면</span>
+          <Link className="login-demo-link" href="/demo">
+            로그인 없이 체험하기
+          </Link>
+        </div>
       </section>
     </main>
   );
