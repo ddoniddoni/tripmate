@@ -128,6 +128,40 @@ describe("GoogleItineraryMap", () => {
     });
   });
 
+  it("draws markers and the route in the selected day's color", async () => {
+    const { GoogleItineraryMap } = await loadGoogleItineraryMap();
+    const routeCoordinates = [
+      { latitude: 37.5445, longitude: 127.0557 },
+      { latitude: 37.5512, longitude: 127.0601 },
+    ];
+
+    render(
+      <GoogleItineraryMap
+        accentColor="#0b7a6e"
+        destination="서울"
+        markers={markers}
+        onSelect={vi.fn()}
+        routeCoordinates={routeCoordinates}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(fetch).toHaveBeenCalled();
+    });
+
+    installGoogleMapsMock();
+    window.__tripmateGoogleMapsReady?.();
+
+    await waitFor(() => {
+      expect(markersConstructor).toHaveBeenCalledWith(
+        expect.objectContaining({ icon: expect.objectContaining({ fillColor: "#0b7a6e" }) }),
+      );
+      expect(polylineConstructor).toHaveBeenCalledWith(
+        expect.objectContaining({ strokeColor: "#0b7a6e" }),
+      );
+    });
+  });
+
   it("changes the rendered Google map style when the app theme changes", async () => {
     const { GoogleItineraryMap } = await loadGoogleItineraryMap();
 

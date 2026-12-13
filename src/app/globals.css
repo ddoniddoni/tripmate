@@ -3681,18 +3681,6 @@ button.place-suggestion-vote:hover {
   box-shadow: 0 0 0 1px rgb(24 37 31 / 9%);
 }
 
-.track-coral {
-  background: var(--coral);
-}
-
-.track-blue {
-  background: var(--blue);
-}
-
-.track-green {
-  background: var(--green);
-}
-
 .place-card {
   margin: 0 0 17px 8px;
   padding: 17px 18px 15px;
@@ -3915,21 +3903,6 @@ button.place-suggestion-vote:hover {
 
 .timeline-travel-buffer.has-not-enough-time strong {
   color: #9b5a26;
-}
-
-.category-coral {
-  color: #a34f3e;
-  background: var(--coral-soft);
-}
-
-.category-blue {
-  color: #376d8d;
-  background: var(--blue-soft);
-}
-
-.category-green {
-  color: var(--green-dark);
-  background: var(--green-soft);
 }
 
 .more-placeholder {
@@ -15533,4 +15506,227 @@ html[data-theme="dark"] .landing-page {
   .landing-chip {
     animation: none;
   }
+}
+
+/* Timeline: each day keeps one color (--day-tone, set from day-tones.ts) across the day
+   list, the stop markers and the map. Rules are scoped under .editor-layout so they win over
+   the earlier layered and dark-theme timeline rules without !important. */
+
+.place-category {
+  color: var(--muted);
+  background: var(--surface-sunken);
+}
+
+.day-tone-swatch {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  vertical-align: 1px;
+  background: var(--day-tone);
+  border-radius: 50%;
+}
+
+.editor-layout .day-list > li .day-row.day-row-active,
+.editor-layout .day-list > li .day-row.day-row-active:hover {
+  color: #ffffff;
+  background: var(--day-tone);
+  border-color: var(--day-tone);
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--day-tone) 26%, transparent);
+}
+
+.editor-layout .day-list > li .day-row.day-row-active :is(.day-weekday, strong, .day-label) {
+  color: #ffffff;
+}
+
+.editor-layout .day-list > li .day-row.day-row-active .day-tone-swatch {
+  background: #ffffff;
+}
+
+.editor-layout .timeline-list .timeline-track i {
+  background: color-mix(in srgb, var(--day-tone) 55%, var(--line));
+}
+
+.editor-layout .timeline-list .track-dot {
+  color: #ffffff;
+  background: var(--day-tone);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--day-tone) 18%, transparent);
+}
+
+.editor-layout .timeline-list .place-card:hover {
+  border-color: color-mix(in srgb, var(--day-tone) 34%, var(--line));
+}
+
+.editor-layout .timeline-list .sortable-timeline-item.is-selected .place-card {
+  border-color: var(--day-tone);
+  box-shadow: inset 4px 0 0 var(--day-tone), 0 7px 20px rgb(0 0 0 / 8%);
+}
+
+/* Travel between stops is one quiet line on the route, not a card of its own. */
+.editor-layout .timeline-list .timeline-travel-buffer {
+  min-height: 36px;
+  align-items: center;
+}
+
+.editor-layout .timeline-list .timeline-travel-buffer > * {
+  grid-row: 1;
+}
+
+.editor-layout .timeline-list .timeline-travel-buffer::before {
+  z-index: 0;
+  grid-column: 2;
+  grid-row: 1;
+  width: 2px;
+  height: calc(100% + 17px);
+  align-self: start;
+  justify-self: center;
+  background: color-mix(in srgb, var(--day-tone) 55%, var(--line));
+  content: "";
+}
+
+.editor-layout .timeline-list .timeline-travel-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--muted);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.editor-layout .timeline-list .timeline-travel-icon svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.editor-layout .timeline-list .timeline-travel-buffer p {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0 0 0 8px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.editor-layout .timeline-list .timeline-travel-buffer span {
+  color: inherit;
+}
+
+.editor-layout .timeline-list .timeline-travel-buffer.has-not-enough-time .timeline-travel-icon {
+  color: #9b5a26;
+  background: #fff4e8;
+  border-color: rgb(155 90 38 / 30%);
+}
+
+.editor-layout .timeline-list .timeline-travel-buffer.has-not-enough-time p {
+  color: #9b5a26;
+  background: transparent;
+}
+
+.editor-layout .timeline-list .timeline-travel-buffer.has-not-enough-time strong {
+  padding: 2px 7px;
+  color: #9b5a26;
+  background: #fff4e8;
+  border: 1px solid rgb(155 90 38 / 22%);
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+html[data-theme="dark"] .editor-layout .timeline-list .timeline-travel-buffer.has-not-enough-time :is(.timeline-travel-icon, strong) {
+  color: #f2dca7;
+  background: #3c3420;
+  border-color: #6b5c32;
+}
+
+/* The earlier dark-theme groups use :is() lists whose specificity outranks the scoped rules. */
+html[data-theme="dark"] .editor-layout .timeline-list .timeline-travel-buffer p {
+  background: transparent;
+}
+
+html[data-theme="dark"] .editor-layout .timeline-list .timeline-travel-buffer.has-not-enough-time p {
+  color: #f2dca7;
+  background: transparent;
+}
+
+/* Card controls: the drag handle and one menu. */
+.editor-layout .timeline-list .place-actions {
+  gap: 2px;
+}
+
+.editor-layout .timeline-list .place-actions:has([aria-expanded="true"]) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .editor-layout .timeline-list .place-actions {
+    opacity: 1;
+  }
+}
+
+.place-actions-trigger[aria-expanded="true"] {
+  color: var(--ink);
+  background: var(--surface-sunken);
+}
+
+.place-actions-menu {
+  z-index: 80;
+  min-width: 172px;
+  padding: 6px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+}
+
+.place-actions-menu-item {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  padding: 0 11px;
+  color: var(--ink);
+  border-radius: 9px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+  user-select: none;
+}
+
+.place-actions-menu-item[data-highlighted] {
+  background: var(--surface-sunken);
+}
+
+.place-actions-menu-item:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+.place-actions-menu-item[data-disabled] {
+  color: var(--muted-soft);
+  cursor: not-allowed;
+}
+
+.place-actions-menu-item-danger {
+  color: var(--danger);
+}
+
+.place-actions-menu-item-danger[data-highlighted] {
+  background: var(--danger-soft);
+}
+
+.place-actions-menu-separator {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--line-soft);
 }

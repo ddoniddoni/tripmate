@@ -11,6 +11,7 @@ import {
   useDroppable,
 } from "@dnd-kit/react";
 import { isSortable, useSortable } from "@dnd-kit/react/sortable";
+import type { CSSProperties } from "react";
 
 import type {
   ItineraryItem,
@@ -29,11 +30,13 @@ import {
   getDragHandleId,
   getTimelineItemId,
 } from "@/features/itinerary-editor/model/dnd-targets";
+import { getDayTone } from "@/features/itinerary-editor/model/day-tones";
 import { useItineraryEditor } from "@/features/itinerary-editor/model/use-itinerary-editor";
 import { DeleteItineraryItemDialog } from "@/features/itinerary-editor/ui/delete-itinerary-item-dialog";
 import { DayPlanningPanel } from "@/features/itinerary-editor/ui/day-planning-panel";
 import { DuplicateItineraryDayDialog } from "@/features/itinerary-editor/ui/duplicate-itinerary-day-dialog";
 import { ItinerarySearchDialog } from "@/features/itinerary-editor/ui/itinerary-search-dialog";
+import { ItineraryItemActionsMenu } from "@/features/itinerary-editor/ui/itinerary-item-actions-menu";
 import { ItineraryItemDialog } from "@/features/itinerary-editor/ui/itinerary-item-dialog";
 import { MoveItineraryItemDialog } from "@/features/itinerary-editor/ui/move-itinerary-item-dialog";
 import { PlaceSuggestionDialog } from "@/features/itinerary-editor/ui/place-suggestion-dialog";
@@ -69,7 +72,6 @@ type ItineraryEditorWorkspaceViewProps = {
 
 type MobileView = "itinerary" | "map";
 
-const markerTones = ["coral", "blue", "green"] as const;
 const noItinerarySelectionCollaborators: readonly ItinerarySelectionCollaborator[] = [];
 const noMemberLabels: ReadonlyMap<string, string> = new Map();
 
@@ -101,6 +103,12 @@ const koreanAccessibility = Accessibility.configure({
   },
 });
 
+type DayToneStyle = CSSProperties & { "--day-tone": string };
+
+function getDayToneStyle(dayIndex: number): DayToneStyle {
+  return { "--day-tone": getDayTone(dayIndex).color };
+}
+
 function getDayLabel(index: number) {
   return `${index + 1}일차`;
 }
@@ -127,7 +135,8 @@ function getMarkerLabel(index: number) {
 function isCardActionTarget(target: EventTarget | null) {
   return (
     target instanceof Element &&
-    target.closest("button, a, input, select, textarea") !== null
+    // Menu items are portaled, but their clicks still bubble through the React tree.
+    target.closest("button, a, input, select, textarea, [role='menuitem']") !== null
   );
 }
 
@@ -153,6 +162,18 @@ function formatTravelBufferMessage(buffer: ItineraryTravelBuffer) {
   }
 
   return `자동차 약 ${buffer.requiredMinutes}분 · ${buffer.availableMinutes - buffer.requiredMinutes}분 여유`;
+}
+
+function CarIcon() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M4.5 11.5 6 7.2c.3-.8 1-1.2 1.8-1.2h4.4c.8 0 1.5.4 1.8 1.2l1.5 4.3" />
+      <path d="M3.5 11.5h13v3.2c0 .4-.3.8-.8.8H4.3c-.4 0-.8-.4-.8-.8z" />
+      <path d="M6 15.5V17M14 15.5V17" />
+      <circle cx="6.5" cy="13.4" r=".4" />
+      <circle cx="13.5" cy="13.4" r=".4" />
+    </svg>
+  );
 }
 
 function hasTimeSortOpportunity(items: readonly ItineraryItem[]) {
@@ -248,7 +269,6 @@ function SortableTimelineItem({
     index,
     group: dayId,
   });
-  const tone = markerTones[index % markerTones.length];
   const itinerarySelectionCopy = getItinerarySelectionCopy(selectedItemCollaborators);
   const describedBy = [
     hasScheduleConflict ? `schedule-conflict-${item.id}` : undefined,
@@ -269,7 +289,7 @@ function SortableTimelineItem({
         <span>{formatDuration(item.durationMinutes)}</span>
       </div>
       <div className="timeline-track" aria-hidden="true">
-        <span className={`track-dot track-${tone}`}>{getMarkerLabel(index)}</span>
+        <span className="track-dot">{getMarkerLabel(index)}</span>
         {index < itemCount - 1 ? <i /> : null}
       </div>
       <article
@@ -283,7 +303,7 @@ function SortableTimelineItem({
       >
         <div className="place-card-topline">
           <div className="place-card-labels">
-            <span className={`place-category category-${tone}`}>
+            <span className="place-category">
               {item.place.category ?? "장소"}
             </span>
             {hasScheduleConflict ? (
@@ -296,24 +316,6 @@ function SortableTimelineItem({
           {canEditItinerary ? (
             <div className="place-actions">
               <button
-                className="icon-button"
-                type="button"
-                disabled={index === 0}
-                onClick={() => onMove(item.id, index - 1)}
-                aria-label={`${item.place.name} 위로 이동`}
-              >
-                ↑
-              </button>
-              <button
-                className="icon-button"
-                type="button"
-                disabled={index === itemCount - 1}
-                onClick={() => onMove(item.id, index + 1)}
-                aria-label={`${item.place.name} 아래로 이동`}
-              >
-                ↓
-              </button>
-              <button
                 className="icon-button drag-handle"
                 id={getDragHandleId(item.id)}
                 ref={handleRef}
@@ -323,38 +325,17 @@ function SortableTimelineItem({
               >
                 <GripIcon />
               </button>
-              <button
-                className="text-action"
-                type="button"
-                onClick={() => onMoveToDay(item.id)}
-                aria-label={`${item.place.name} 다른 날짜로 이동`}
-              >
-                이동
-              </button>
-              <button
-                className="text-action"
-                type="button"
-                onClick={() => onDuplicate(item.id)}
-                aria-label={`${item.place.name} 복제`}
-              >
-                복제
-              </button>
-              <button
-                className="text-action"
-                type="button"
-                onClick={() => onEdit(item.id)}
-                aria-label={`${item.place.name} 수정`}
-              >
-                수정
-              </button>
-              <button
-                className="text-action text-action-danger"
-                type="button"
-                onClick={() => onDelete(item.id)}
-                aria-label={`${item.place.name} 삭제`}
-              >
-                삭제
-              </button>
+              <ItineraryItemActionsMenu
+                canMoveDown={index < itemCount - 1}
+                canMoveUp={index > 0}
+                onDelete={() => onDelete(item.id)}
+                onDuplicate={() => onDuplicate(item.id)}
+                onEdit={() => onEdit(item.id)}
+                onMoveDown={() => onMove(item.id, index + 1)}
+                onMoveToDay={() => onMoveToDay(item.id)}
+                onMoveUp={() => onMove(item.id, index - 1)}
+                placeName={item.place.name}
+              />
             </div>
           ) : null}
         </div>
@@ -405,10 +386,12 @@ function TimelineTravelBuffer({ buffer }: { buffer: ItineraryTravelBuffer }) {
     >
       <span aria-hidden="true" className="timeline-travel-spacer" />
       <span aria-hidden="true" className="timeline-travel-icon">
-        ↗
+        <CarIcon />
       </span>
       <p>
-        <strong>{isShortage ? "다음 일정 이동 시간이 촉박해요" : "다음 일정까지 이동"}</strong>
+        <strong className={isShortage ? undefined : "sr-only"}>
+          {isShortage ? "이동 시간 촉박" : "다음 일정까지 이동"}
+        </strong>
         <span>{formatTravelBufferMessage(buffer)}</span>
       </p>
     </li>
@@ -418,7 +401,7 @@ function TimelineTravelBuffer({ buffer }: { buffer: ItineraryTravelBuffer }) {
 function DragPreview({ item }: { item: ItineraryItem }) {
   return (
     <article className="place-card drag-preview-card">
-      <span className="place-category category-green">순서 이동 중</span>
+      <span className="place-category">순서 이동 중</span>
       <h3>{item.place.name}</h3>
       <p className="place-address">{item.startTime ?? "시간 미정"}</p>
     </article>
@@ -455,6 +438,7 @@ function DayDropTarget({
     <li className={isDropTarget ? "is-day-drop-target" : undefined} ref={ref}>
       <button
         className={isSelected ? "day-row day-row-active" : "day-row"}
+        style={getDayToneStyle(index)}
         type="button"
         aria-current={isSelected ? "date" : undefined}
         onClick={() => onSelect(day.id, index)}
@@ -463,7 +447,10 @@ function DayDropTarget({
           {formatCalendarDate(day.date, { weekday: "short" })}
         </span>
         <strong>{formatCalendarDate(day.date, { day: "numeric" }).replace("일", "")}</strong>
-        <span className="day-label">{getDayLabel(index)}</span>
+        <span className="day-label">
+          <i aria-hidden="true" className="day-tone-swatch" />
+          {getDayLabel(index)}
+        </span>
         {isSelected ? <i className="day-active-dot" aria-hidden="true" /> : null}
       </button>
       {isDropTarget ? <span className="day-drop-hint">여기에 놓기</span> : null}
@@ -650,8 +637,8 @@ function TimelinePanel({
         <p className="sr-only" id="drag-instructions">
           순서 이동 버튼에서 스페이스 또는 엔터를 누른 뒤 위아래 화살표로 이동하고, 다시
           스페이스 또는 엔터를 눌러 놓습니다. 다른 날짜 버튼에 놓으면 그 날짜 마지막에 추가됩니다.
-          취소하려면 Escape를 누르세요. 카드의 위로·아래로·다른 날짜로 이동 버튼으로도 순서를
-          바꿀 수 있습니다.
+          취소하려면 Escape를 누르세요. 카드의 더 보기 메뉴에서 위로·아래로·다른 날짜로 이동을
+          골라도 순서를 바꿀 수 있습니다.
         </p>
       ) : null}
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -728,6 +715,7 @@ function TimelinePanel({
 }
 
 type MapPreviewPanelProps = {
+  accentColor: string;
   destinationName: string;
   itineraryItems: ItineraryItem[];
   onSelectItem: (itemId: string) => void;
@@ -736,6 +724,7 @@ type MapPreviewPanelProps = {
 };
 
 function MapPreviewPanel({
+  accentColor,
   destinationName,
   itineraryItems,
   onSelectItem,
@@ -754,6 +743,7 @@ function MapPreviewPanel({
         <span className="map-live-badge">실제 지도</span>
       </div>
       <GoogleItineraryMap
+        accentColor={accentColor}
         destination={destinationName}
         markers={itineraryItems.map((item) => ({
           coordinate: {
@@ -896,6 +886,7 @@ export function ItineraryEditorWorkspaceView({
   selectedItemCollaborators = noItinerarySelectionCollaborators,
 }: ItineraryEditorWorkspaceViewProps) {
   const routePreview = useRoutePreview(editor.itineraryItems, { adapter: directionsAdapter });
+  const dayTone = getDayTone(editor.selectedDayIndex);
 
   return (
     <>
@@ -914,6 +905,7 @@ export function ItineraryEditorWorkspaceView({
       >
         <div
           className={`editor-layout ${editor.mobileView === "map" ? "mobile-map-view" : "mobile-itinerary-view"}`}
+          style={getDayToneStyle(editor.selectedDayIndex)}
         >
           <DaySidebar
             days={editor.days}
@@ -957,6 +949,7 @@ export function ItineraryEditorWorkspaceView({
             placeSuggestions={editor.placeSuggestions}
           />
           <MapPreviewPanel
+            accentColor={dayTone.color}
             destinationName={editor.destinationName}
             itineraryItems={editor.itineraryItems}
             onSelectItem={(itemId) => {

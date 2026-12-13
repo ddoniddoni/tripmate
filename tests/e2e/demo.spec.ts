@@ -57,8 +57,13 @@ test.describe("로그인 없는 체험 모드", () => {
     await page.getByRole("button", { name: "마지막 변경 실행 취소" }).click();
     await expect(headings.nth(0)).toHaveText("제주국제공항");
 
-    await page.getByRole("button", { name: "제주국제공항 아래로 이동" }).click();
+    // The card menu also works from the keyboard. The disabled "위로 이동" is skipped.
+    await page.getByRole("button", { name: "제주국제공항 더 보기" }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "아래로 이동" })).toBeFocused();
+    await page.keyboard.press("Enter");
     await expect(headings.nth(0)).toHaveText("해장국 골목");
+    await expect(page.getByRole("button", { name: "제주국제공항 더 보기" })).toBeFocused();
     await page.getByRole("button", { name: "처음 상태로" }).click();
     await expect(headings.nth(0)).toHaveText("제주국제공항");
 
@@ -113,7 +118,8 @@ test.describe("체험 모드의 가상 협업자", () => {
       has: page.getByRole("heading", { level: 3, name: "비자림" }),
     });
 
-    await page.getByRole("button", { name: "제주국제공항 아래로 이동" }).click();
+    await page.getByRole("button", { name: "제주국제공항 더 보기" }).click();
+    await page.getByRole("menuitem", { name: "아래로 이동" }).click();
 
     await expect(page.getByText("민지님이 일정을 살펴보는 중")).toBeVisible({ timeout: 5_000 });
     await expect(page.getByText("민지님이 이 장소를 확인 중")).toBeVisible({ timeout: 6_000 });

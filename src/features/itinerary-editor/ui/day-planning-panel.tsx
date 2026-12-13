@@ -302,7 +302,7 @@ export function DayPlanningPanel({
                     <article>
                       <div className="place-suggestion-topline">
                         <div className="place-suggestion-labels">
-                          <span className="place-category category-blue">
+                          <span className="place-category">
                             {suggestion.place.category ?? "장소"}
                           </span>
                           {suggestionIndex === 0 && voteCount > 0 ? (
