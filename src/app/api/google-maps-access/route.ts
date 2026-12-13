@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 
-import { getAuthenticatedUser } from "@/features/auth/model/get-authenticated-user";
 import {
   GoogleMapsJavascriptUsageLimitError,
   reserveGoogleMapsJavascriptUsage,
@@ -8,13 +7,11 @@ import {
 
 export const runtime = "nodejs";
 
+// This route only meters map loads against the shared daily/monthly budget; it is not an
+// authorization boundary. The Maps JavaScript key is browser-public and origin-restricted, so
+// anonymous visitors of the public demo may reserve a load too. Every reservation still counts
+// toward the same hard limit, which keeps the worst-case cost unchanged.
 export async function POST() {
-  const user = await getAuthenticatedUser();
-
-  if (!user) {
-    return NextResponse.json({ message: "로그인이 필요합니다." }, { status: 401 });
-  }
-
   if (!process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_KEY?.trim()) {
     return NextResponse.json({ message: "지도 키 설정을 확인해 주세요." }, { status: 503 });
   }

@@ -3,8 +3,8 @@
 import { useCallback, useRef, useState } from "react";
 
 import type { PlaceDetails } from "@/entities/place/model/place-details";
-import { placeDetailsApiAdapter } from "@/features/place-search/api/place-details-api-adapter";
 import type { PlaceDetailsAdapter } from "@/features/place-search/model/place-details-adapter";
+import { usePlaceProviderAdapters } from "@/features/place-search/model/place-provider-adapters";
 
 export type PlaceDetailsStatus = "error" | "idle" | "loading" | "success";
 
@@ -22,7 +22,9 @@ const initialState: PlaceDetailsState = {
   status: "idle",
 };
 
-export function usePlaceDetails(adapter: PlaceDetailsAdapter = placeDetailsApiAdapter) {
+export function usePlaceDetails(adapterOverride?: PlaceDetailsAdapter) {
+  const providerAdapters = usePlaceProviderAdapters();
+  const adapter = adapterOverride ?? providerAdapters.details;
   const cachedDetails = useRef(new Map<string, PlaceDetails>());
   const requestId = useRef(0);
   const [state, setState] = useState<PlaceDetailsState>(initialState);

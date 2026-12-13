@@ -101,7 +101,7 @@ describe("AiItineraryPlannerDialog", () => {
     expect(mocks.requestAiItineraryPlan).toHaveBeenCalledWith(trip.id);
     expect(screen.getByText("바다와 야경을 잇는 첫날")).toBeVisible();
     expect(screen.getByText("해운대")).toBeVisible();
-    expect(screen.getByRole("status")).toHaveTextContent("개발용 미리보기");
+    expect(screen.getByRole("status")).toHaveTextContent("샘플 초안 · AI 미사용");
     expect(screen.getByText("새 초안 만들기")).toBeVisible();
   });
 

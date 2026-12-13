@@ -12,7 +12,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Portfolio](https://img.shields.io/badge/Portfolio-Project-F59E0B?style=for-the-badge)](https://github.com/ddoniddoni/tripmate)
 
-[서비스 열기](https://tripmate-xi-six.vercel.app) · [개발 포트폴리오](docs/PORTFOLIO.md) · [기능 살펴보기](#핵심-경험)
+**[로그인 없이 체험하기](https://tripmate-xi-six.vercel.app/demo)** · [서비스 열기](https://tripmate-xi-six.vercel.app) · [개발 포트폴리오](docs/PORTFOLIO.md) · [기능 살펴보기](#핵심-경험)
 
 </div>
 
@@ -53,6 +53,15 @@ TripMate는 **장소를 찾고, 일정으로 옮기고, 함께 조정하는 과�
 ### AI로 시작하고, 팀과 완성하기
 
 여행지와 취향을 바탕으로 AI가 하루별 동선 초안을 제안합니다. 초안은 정답이 아니라 출발점입니다. 장소 검색, 시간 조정, 팀원의 의견으로 실제 여행에 맞는 일정으로 다듬을 수 있습니다.
+
+## 로그인 없이 체험하기
+
+[`/demo`](https://tripmate-xi-six.vercel.app/demo)에서 회원가입 없이 샘플 제주 여행판을 바로 열 수 있습니다.
+
+- 일정 추가·수정·삭제, 드래그 앤 드롭, 되돌리기 / 다시 실행
+- 준비물 체크리스트, 공동 경비와 정산, 여행 브리핑, AI 동선 샘플 초안
+- 변경 내용은 브라우저 탭에만 남고 저장되지 않으며, `처음 상태로`로 언제든 초기화할 수 있습니다.
+- 장소 검색·이동 경로·AI 초안은 체험용 샘플 데이터로 동작해 외부 유료 API를 호출하지 않습니다.
 
 ## 1분 사용 흐름
 

@@ -1,0 +1,107 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const forbiddenRequestPattern =
+  /\/api\/(place-search|place-details|directions|ai-itinerary|liveblocks-auth|trips)|liveblocks\.io|api\.openai\.com|places\.googleapis\.com|routes\.googleapis\.com|supabase\.co/;
+
+// The demo may only meter a Google map load. Stub it so the suite never reaches Google or the
+// usage database, and record every other request to prove the demo stays provider-free.
+async function openDemo(page: Page, path = "/demo") {
+  const forbiddenRequests: string[] = [];
+
+  page.on("request", (request) => {
+    if (forbiddenRequestPattern.test(request.url())) {
+      forbiddenRequests.push(request.url());
+    }
+  });
+  await page.route("**/api/google-maps-access", (route) =>
+    route.fulfill({
+      body: JSON.stringify({ message: "E2E에서는 지도를 불러오지 않아요." }),
+      contentType: "application/json",
+      status: 503,
+    }),
+  );
+  await page.route("https://maps.googleapis.com/**", (route) => route.abort());
+  await page.goto(path);
+
+  return forbiddenRequests;
+}
+
+function timelineHeadings(page: Page) {
+  return page.getByRole("region", { name: "제주도 일정" }).getByRole("heading", { level: 3 });
+}
+
+test.describe("로그인 없는 체험 모드", () => {
+  test("로그인 화면에서 샘플 여행판으로 바로 들어간다", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByRole("link", { name: "로그인 없이 체험하기" }).click();
+
+    await expect(page).toHaveURL(/\/demo$/);
+    await expect(page.getByRole("heading", { level: 1, name: "셋이서 떠나는 봄 제주" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "체험 모드" })).toBeVisible();
+  });
+
+  test("키보드로 일정 순서를 바꾸고 되돌린 뒤 처음 상태로 돌아간다", async ({ page }) => {
+    const forbiddenRequests = await openDemo(page);
+    const headings = timelineHeadings(page);
+
+    await expect(headings.nth(0)).toHaveText("제주국제공항");
+
+    await page.getByRole("button", { name: "제주국제공항 순서 이동" }).focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Space");
+
+    await expect(headings.nth(0)).toHaveText("해장국 골목");
+    await expect(headings.nth(1)).toHaveText("제주국제공항");
+
+    await page.getByRole("button", { name: "마지막 변경 실행 취소" }).click();
+    await expect(headings.nth(0)).toHaveText("제주국제공항");
+
+    await page.getByRole("button", { name: "제주국제공항 아래로 이동" }).click();
+    await expect(headings.nth(0)).toHaveText("해장국 골목");
+    await page.getByRole("button", { name: "처음 상태로" }).click();
+    await expect(headings.nth(0)).toHaveText("제주국제공항");
+
+    expect(forbiddenRequests).toEqual([]);
+  });
+
+  test("샘플 장소를 검색해 다른 날짜에 추가한다", async ({ page }) => {
+    const forbiddenRequests = await openDemo(page);
+
+    await page.getByRole("button", { name: /2일차/ }).click();
+    await page.getByRole("button", { name: "장소 추가" }).click();
+
+    const dialog = page.getByRole("dialog", { name: "장소를 일정에 추가" });
+    await dialog.getByLabel("장소 검색").fill("협재");
+    await dialog.getByRole("button", { name: "협재해수욕장 정보 확인" }).click();
+    await page
+      .getByRole("dialog", { name: "협재해수욕장 정보 확인" })
+      .getByRole("button", { name: "이 장소 선택" })
+      .click();
+    await dialog.getByRole("button", { name: "일정 추가" }).click();
+
+    await expect(timelineHeadings(page).filter({ hasText: "협재해수욕장" })).toBeVisible();
+    await expect(page).toHaveURL(/day=demo-day-2/);
+    expect(forbiddenRequests).toEqual([]);
+  });
+
+  test("개요·준비하기·경비 탭을 오가며 샘플 데이터를 보여 준다", async ({ page }) => {
+    const forbiddenRequests = await openDemo(page);
+    const tabs = page.getByRole("navigation", { name: "여행 작업 공간" });
+
+    await expect(tabs.getByRole("button", { name: "설정" })).toHaveCount(0);
+
+    await tabs.getByRole("button", { name: "준비하기" }).click();
+    await expect(page.getByText("우도 배편 시간 확인").first()).toBeVisible();
+
+    await tabs.getByRole("button", { name: "경비" }).click();
+    await expect(page.getByText("렌터카 3일").first()).toBeVisible();
+
+    await tabs.getByRole("button", { name: "개요" }).click();
+    await page.getByRole("button", { name: "AI 동선 추천" }).click();
+    await page.getByRole("button", { name: "AI 동선 만들기" }).click();
+    await expect(page.getByText("샘플 초안 · AI 미사용")).toBeVisible();
+
+    expect(forbiddenRequests).toEqual([]);
+  });
+});

@@ -1,3 +1,4 @@
+import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -10,6 +11,8 @@ import { ThemeToggle } from "@/shared/ui/theme-toggle";
 type ItineraryEditorShellProps = {
   canEditItinerary?: boolean;
   collaborationControl?: ReactNode;
+  homeHref?: Route;
+  homeLabel?: string;
   itineraryEditor?: ReactNode;
   notificationControl?: ReactNode;
   tripItinerary: TripItinerary;
@@ -18,6 +21,8 @@ type ItineraryEditorShellProps = {
 export function ItineraryEditorShell({
   canEditItinerary = true,
   collaborationControl,
+  homeHref = "/trips",
+  homeLabel = "여행 목록으로 이동",
   itineraryEditor,
   notificationControl,
   tripItinerary,
@@ -30,7 +35,7 @@ export function ItineraryEditorShell({
         일정 내용으로 건너뛰기
       </a>
       <header className="editor-header">
-        <Link className="brand-link" href="/trips" aria-label="여행 목록으로 이동">
+        <Link className="brand-link" href={homeHref} aria-label={homeLabel}>
           <BrandMark />
         </Link>
 

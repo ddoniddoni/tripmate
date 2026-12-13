@@ -46,4 +46,29 @@ describe("trip workspace navigation", () => {
       }),
     ).toBe("/trips/trip-123?source=invite");
   });
+
+  it("round-trips a surface-specific default view without adding it to the URL", () => {
+    expect(getTripWorkspaceNavigation({}, dayIds, "itinerary")).toEqual({
+      selectedDayId: "day-one",
+      view: "itinerary",
+    });
+    expect(
+      getTripWorkspacePath({
+        dayIds,
+        defaultView: "itinerary",
+        navigation: { selectedDayId: "day-one", view: "itinerary" },
+        pathname: "/demo",
+        search: "?view=overview",
+      }),
+    ).toBe("/demo");
+    expect(
+      getTripWorkspacePath({
+        dayIds,
+        defaultView: "itinerary",
+        navigation: { selectedDayId: "day-one", view: "overview" },
+        pathname: "/demo",
+        search: "",
+      }),
+    ).toBe("/demo?view=overview");
+  });
 });

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getAuthenticatedUser } from "@/features/auth/model/get-authenticated-user";
@@ -40,6 +41,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         <p className="login-help">
           비밀번호는 8자 이상으로 설정해 주세요. 이메일 확인은 처음 가입할 때만 필요합니다.
         </p>
+        <div className="login-demo-entry">
+          <span>먼저 둘러보고 싶다면</span>
+          <Link className="login-demo-link" href="/demo">
+            로그인 없이 체험하기
+          </Link>
+        </div>
       </section>
     </main>
   );

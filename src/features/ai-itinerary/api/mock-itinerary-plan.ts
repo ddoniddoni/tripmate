@@ -45,7 +45,7 @@ export function createMockAiItineraryPlan(
       ],
       theme: getDayTheme(dayIndex),
     })),
-    overview: `${destination} ${tripDates.length}일 여행을 위한 개발용 미리보기 동선이에요.`,
+    overview: `${destination} ${tripDates.length}일 여행을 위한 샘플 동선 초안이에요.`,
     routeRationale:
       "실제 장소를 저장하기 전, 오전·오후·저녁 흐름을 먼저 살펴볼 수 있도록 만든 고정 예시입니다.",
   });

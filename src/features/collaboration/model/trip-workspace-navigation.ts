@@ -29,6 +29,7 @@ function isTripWorkspaceView(value: string | undefined): value is TripWorkspaceV
 export function getTripWorkspaceNavigation(
   searchParams: TripWorkspaceSearchParams,
   dayIds: readonly string[],
+  defaultView: TripWorkspaceView = "overview",
 ): TripWorkspaceNavigation {
   const selectedDayFromSearch = getFirstSearchParamValue(searchParams.day);
   const viewFromSearch = getFirstSearchParamValue(searchParams.view);
@@ -38,17 +39,20 @@ export function getTripWorkspaceNavigation(
     selectedDayId: dayIds.includes(selectedDayFromSearch ?? "")
       ? selectedDayFromSearch ?? defaultSelectedDayId
       : defaultSelectedDayId,
-    view: isTripWorkspaceView(viewFromSearch) ? viewFromSearch : "overview",
+    view: isTripWorkspaceView(viewFromSearch) ? viewFromSearch : defaultView,
   };
 }
 
 export function getTripWorkspacePath({
   dayIds,
+  defaultView = "overview",
   navigation,
   pathname,
   search,
 }: {
   dayIds: readonly string[];
+  /** The view a URL without `view` resolves to. It is omitted from the URL to keep links short. */
+  defaultView?: TripWorkspaceView;
   navigation: TripWorkspaceNavigation;
   pathname: string;
   search: string;
@@ -56,7 +60,7 @@ export function getTripWorkspacePath({
   const searchParams = new URLSearchParams(search);
   const defaultSelectedDayId = dayIds[0] ?? "";
 
-  if (navigation.view === "overview") {
+  if (navigation.view === defaultView) {
     searchParams.delete("view");
   } else {
     searchParams.set("view", navigation.view);

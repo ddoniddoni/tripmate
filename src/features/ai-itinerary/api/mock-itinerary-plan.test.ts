@@ -11,7 +11,7 @@ describe("createMockAiItineraryPlan", () => {
     });
 
     expect(plan).toMatchObject({
-      overview: "일본 · 후쿠오카 3일 여행을 위한 개발용 미리보기 동선이에요.",
+      overview: "일본 · 후쿠오카 3일 여행을 위한 샘플 동선 초안이에요.",
       routeRationale: expect.stringContaining("고정 예시"),
     });
     expect(plan.days.map((day) => day.date)).toEqual(["2026-10-10", "2026-10-11", "2026-10-12"]);

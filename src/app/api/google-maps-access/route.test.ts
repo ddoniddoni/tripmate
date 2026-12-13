@@ -1,12 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  getAuthenticatedUser: vi.fn(),
   reserveGoogleMapsJavascriptUsage: vi.fn(),
-}));
-
-vi.mock("@/features/auth/model/get-authenticated-user", () => ({
-  getAuthenticatedUser: mocks.getAuthenticatedUser,
 }));
 
 vi.mock("@/features/map-sync/api/supabase-google-maps-javascript-usage", () => ({
@@ -29,17 +24,15 @@ describe("POST /api/google-maps-access", () => {
     });
   });
 
-  it("requires a logged-in user before reserving a map load", async () => {
-    mocks.getAuthenticatedUser.mockResolvedValue(null);
-
+  it("meters anonymous demo visitors against the same global budget", async () => {
     const response = await POST();
 
-    expect(response.status).toBe(401);
-    expect(mocks.reserveGoogleMapsJavascriptUsage).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ allowed: true });
+    expect(mocks.reserveGoogleMapsJavascriptUsage).toHaveBeenCalledOnce();
   });
 
   it("does not reserve usage when the browser map key is missing", async () => {
-    mocks.getAuthenticatedUser.mockResolvedValue({ email: "traveler@example.com", id: "user-1" });
     delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_KEY;
 
     const response = await POST();
@@ -49,18 +42,7 @@ describe("POST /api/google-maps-access", () => {
     expect(mocks.reserveGoogleMapsJavascriptUsage).not.toHaveBeenCalled();
   });
 
-  it("allows a signed-in user when a global slot is reserved", async () => {
-    mocks.getAuthenticatedUser.mockResolvedValue({ email: "traveler@example.com", id: "user-1" });
-
-    const response = await POST();
-
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ allowed: true });
-    expect(mocks.reserveGoogleMapsJavascriptUsage).toHaveBeenCalledOnce();
-  });
-
   it("stops before Google Maps when the global usage limit is exhausted", async () => {
-    mocks.getAuthenticatedUser.mockResolvedValue({ email: "traveler@example.com", id: "user-1" });
     mocks.reserveGoogleMapsJavascriptUsage.mockResolvedValue({
       allowed: false,
       daily_used: 20,
